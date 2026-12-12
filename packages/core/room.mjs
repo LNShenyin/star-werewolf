@@ -890,6 +890,7 @@ export function hostView(room) {
     seats: room.seats.map((s) => ({
       ...seatPublic(room, s),
       // 主持台是上帝视角：座位气泡要能显示身份
+      role: s.role,
       roleLabel: s.role ? ROLE_LABEL[s.role] : '',
       inviteToken: s.inviteToken,
       hasPlayerToken: Boolean(s.playerToken),

@@ -1297,11 +1297,12 @@ function cleanCustomFields(value) {
 }
 
 function newCode({ isTournament = false, isTest = false } = {}) {
-  // 前缀顺序与线上一致：赛事测试房 TE、赛事房 E、普通测试房 T
+  // 四种房号一律 4 个字符，现场一眼可辨：普通 4 位数字、赛事 E+3、测试 T+3、赛事测试 TE+2
   const prefix = isTournament && isTest ? 'TE' : isTournament ? 'E' : isTest ? 'T' : '';
-  const candidate = () => prefix
-    ? `${prefix}${String(Math.floor(100 + Math.random() * 900))}`
-    : String(Math.floor(1000 + Math.random() * 9000));
+  const digits = prefix.length === 2 ? 2 : 3;
+  const candidate = () => (prefix
+    ? `${prefix}${String(Math.floor(10 ** (digits - 1) + Math.random() * 9 * 10 ** (digits - 1)))}`
+    : String(Math.floor(1000 + Math.random() * 9000)));
   for (let i = 0; i < 80; i += 1) {
     const code = candidate();
     const clash = STORE.listRooms().some((r) => r.code === code && !r.codeReleased);
@@ -1311,7 +1312,8 @@ function newCode({ isTournament = false, isTest = false } = {}) {
 }
 
 // 赛事身份只由房号决定：E / TE 为赛事房，T 与纯数字为普通房。
-const TOURNAMENT_CODE_RE = /^(?:E|TE)\d{3}$/;
+// 新生成一律 TE+2 位；TE+3 位是上一版遗留房号，历史房间仍按赛事房识别，避免上线瞬间掉出导播台。
+const TOURNAMENT_CODE_RE = /^(?:E\d{3}|TE\d{2,3})$/;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
 
 function isTournamentRoom(room) {
@@ -1319,9 +1321,10 @@ function isTournamentRoom(room) {
 }
 
 function findJoinableRoomByCode(code) {
-  const value = String(code || '').trim();
+  // 房号带 E / T 前缀后大小写容易输错，入座按大写比对，纯数字不受影响。
+  const value = String(code || '').trim().toUpperCase();
   return STORE.listRooms()
-    .filter((r) => r.code === value && !r.codeReleased && r.phase !== PHASES.ENDED)
+    .filter((r) => String(r.code || '').trim().toUpperCase() === value && !r.codeReleased && r.phase !== PHASES.ENDED)
     .sort((a, b) => b.createdAt - a.createdAt)[0] || null;
 }
 

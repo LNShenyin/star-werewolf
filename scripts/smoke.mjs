@@ -77,7 +77,7 @@ async function main() {
   ok(st1.view.phase === 'role_confirm', '开局进入确认身份阶段');
   ok(Boolean(st1.view.me.role), '玩家能看到自己的身份');
   const host1 = await call('GET', `/api/werewolf/rooms/${room.roomId}/state`, null, H(room.hostToken));
-  ok(host1.view.seats.every((s) => Boolean(s.role)), '主持人能看到全部底牌');
+  ok(host1.view.seats.every((s) => Boolean(s.roleLabel)), '主持人能看到全部底牌');
   const othersRoles = st1.view.players.filter((p) => p.no !== 1).map((p) => p.roleLabel);
   ok(othersRoles.every((x) => !x), '玩家看不到他人在场身份');
 
@@ -101,13 +101,13 @@ async function main() {
   // 夜晚按阶段顺序推进：狼 → 预言家（6 人局无守卫/女巫）
   let cur = await call('GET', `/api/werewolf/rooms/${room.roomId}/state`, null, H(room.hostToken));
   if (cur.view.phase === 'night_wolf') {
-    await call('POST', `/api/werewolf/rooms/${room.roomId}/night-action`, { action: { target: goodTarget.no } }, P(seatTokens[wolfSeat.no]));
+    await call('POST', `/api/werewolf/rooms/${room.roomId}/night-action`, { action: { target: goodTarget.no } }, H(room.hostToken));
     await call('POST', `/api/werewolf/rooms/${room.roomId}/resolve-night`, null, H(room.hostToken));
   }
   cur = await call('GET', `/api/werewolf/rooms/${room.roomId}/state`, null, H(room.hostToken));
   if (cur.view.phase === 'night_seer') {
     const checkTarget = seats.find((s) => s.no !== seerSeat.no);
-    await call('POST', `/api/werewolf/rooms/${room.roomId}/night-action`, { action: { target: checkTarget.no } }, P(seatTokens[seerSeat.no]));
+    await call('POST', `/api/werewolf/rooms/${room.roomId}/night-action`, { action: { target: checkTarget.no } }, H(room.hostToken));
     await call('POST', `/api/werewolf/rooms/${room.roomId}/resolve-night`, null, H(room.hostToken));
   }
 
@@ -263,7 +263,7 @@ async function main() {
   const testRoom = await call('POST', '/api/werewolf/test/rooms', { script: '6', mode: 'real' });
   ok(/^T\d{3}$/.test(testRoom.code), `测试房号 T + 3 位：${testRoom.code}`);
   const testTour = await call('POST', '/api/werewolf/test/rooms', { script: '6', mode: 'real', tournament: true });
-  ok(/^TE\d{3}$/.test(testTour.code), `赛事测试房号 TE + 3 位：${testTour.code}`);
+  ok(/^TE\d{2}$/.test(testTour.code) && testTour.code.length === 4, `赛事测试房号 TE + 2 位（共 4 位）：${testTour.code}`);
   await call('DELETE', `/api/werewolf/test/rooms/${testRoom.roomId}`, null, H(testRoom.hostToken));
   await call('DELETE', `/api/werewolf/test/rooms/${testTour.roomId}`, null, H(testTour.hostToken));
 
@@ -272,8 +272,10 @@ async function main() {
     const tour2 = await call('POST', '/api/werewolf/rooms', { script: '6', isTournament: true, userId: me2.admin.id });
     ok(/^E\d{3}$/.test(tour2.code), `赛事房号 E + 3 位：${tour2.code}`);
     const tokens = {};
+    // 赛事房不允许凭房号直接入座，现场走员工登录或主持人逐座邀请；冒烟用座位邀请铺满
     for (let i = 1; i <= 6; i += 1) {
-      const j = await call('POST', '/api/werewolf/rooms/join', { code: tour2.code, nickname: `赛${i}` });
+      const inv = await call('POST', `/api/werewolf/rooms/${tour2.roomId}/seats/${i}/seat-invite`, null, H(tour2.hostToken));
+      const j = await call('POST', '/api/werewolf/rooms/join', { inviteToken: inv.inviteToken, nickname: `赛${i}` });
       tokens[i] = j.playerToken;
     }
     await call('POST', `/api/werewolf/rooms/${tour2.roomId}/start`, null, H(tour2.hostToken));
@@ -292,7 +294,7 @@ async function main() {
     ok(afterCall.view.calledSeat === 2, '1 号确认后自动叫到下一位');
     await expectFail(
       () => call('POST', `/api/werewolf/rooms/${tour2.roomId}/confirm-role`, null, P(tokens[3])),
-      400,
+      409,
       '跳过叫号顺序翻牌被拒',
     );
     const passed = await call('POST', `/api/werewolf/rooms/${tour2.roomId}/pass-seat/2`, {}, H(tour2.hostToken));
