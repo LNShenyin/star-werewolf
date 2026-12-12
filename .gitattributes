@@ -1,0 +1,19 @@
+# 统一换行与二进制判定，避免 Windows 与 Linux 之间反复出现伪改动
+* text=auto eol=lf
+
+*.sh      text eol=lf
+*.mjs     text eol=lf
+*.js      text eol=lf
+*.css     text eol=lf
+*.html    text eol=lf
+*.md      text eol=lf
+*.json    text eol=lf
+
+*.ps1     text eol=crlf
+
+*.png     binary
+*.jpg     binary
+*.jpeg    binary
+*.gif     binary
+*.docx    binary
+*.tar.gz  binary

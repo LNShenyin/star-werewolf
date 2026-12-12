@@ -436,6 +436,7 @@ star-werewolf/
 4. 不要在终端里复制规则判定——那被视为缺陷，而不是优化。
 5. 新能力默认关闭，关闭状态下不得改变既有流程的任何一步。
 6. 提交信息用中文写清「改了什么、为什么」，涉及界面改动附截图；不确定的先用 Issue 讨论，不要直接开大 PR。
+7. 维护者在本机用 `pwsh -File scripts\sync.ps1 "说明"` 一次性完成提交与推送（内置失败重试，凭据走 Windows 凭据管理器，不要在命令行里贴 token）。
 
 仓库地址：<https://github.com/LNShenyin/star-werewolf> · 问题反馈走 [Issues](https://github.com/LNShenyin/star-werewolf/issues)。
 
