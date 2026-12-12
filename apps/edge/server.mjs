@@ -1312,8 +1312,7 @@ function newCode({ isTournament = false, isTest = false } = {}) {
 }
 
 // 赛事身份只由房号决定：E / TE 为赛事房，T 与纯数字为普通房。
-// 新生成一律 TE+2 位；TE+3 位是上一版遗留房号，历史房间仍按赛事房识别，避免上线瞬间掉出导播台。
-const TOURNAMENT_CODE_RE = /^(?:E\d{3}|TE\d{2,3})$/;
+const TOURNAMENT_CODE_RE = /^(?:E\d{3}|TE\d{2})$/;
 const ROOM_IDLE_MS = 30 * 60 * 1000;
 
 function isTournamentRoom(room) {
