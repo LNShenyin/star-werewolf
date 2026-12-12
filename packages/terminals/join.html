@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>加入房间</title>
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+</head>
+<body data-title="加入房间">
+<div class="shell">
+  <div class="brandbar">
+    <button class="btn sm ghost" onclick="location.href='/'">返回</button>
+    <div class="spacer"></div>
+    <span class="chip" id="modeTag">入座</span>
+  </div>
+
+  <div class="card" id="inviteBox" style="display:none">
+    <h2>座位邀请</h2>
+    <div class="hint" id="inviteHint">你收到一个座位邀请，填昵称即可入座。</div>
+  </div>
+
+  <div class="card">
+    <h2>房间号</h2>
+    <input class="input" id="code" inputmode="numeric" maxlength="4" placeholder="4 位房间号" />
+    <div class="hint" style="margin-top:6px" id="codeHint">由主持人提供</div>
+  </div>
+
+  <div class="card">
+    <h2>你的昵称</h2>
+    <input class="input" id="nickname" maxlength="16" placeholder="现场称呼，例如 小鹿" />
+  </div>
+
+  <button class="btn primary block" id="join">入座</button>
+
+  <div class="card" style="margin-top:14px">
+    <div class="row spread">
+      <div>
+        <div style="font-size:14px">已经入过座？</div>
+        <div class="hint">用同一台手机会自动回到原座位</div>
+      </div>
+      <button class="btn sm ghost" id="backSeat">找回座位</button>
+    </div>
+  </div>
+
+  <div class="footnote">座位凭据保存在本机，换手机需要主持人重新发邀请</div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+
+  const inviteToken = param('seat');
+  const codeParam = param('code');
+  if (inviteToken) {
+    document.getElementById('inviteBox').style.display = 'block';
+    document.getElementById('modeTag').textContent = '座位邀请';
+    document.getElementById('codeHint').textContent = '使用邀请入座时无需填写房间号';
+    document.getElementById('code').disabled = true;
+  }
+  if (codeParam) document.getElementById('code').value = codeParam;
+
+  document.getElementById('join').onclick = async () => {
+    const nickname = document.getElementById('nickname').value.trim();
+    if (!nickname) { ui.toast('先填昵称'); return; }
+    const btn = document.getElementById('join');
+    btn.disabled = true;
+    try {
+      const body = inviteToken
+        ? { inviteToken, nickname }
+        : { code: document.getElementById('code').value.trim(), nickname };
+      const r = await api('/api/werewolf/rooms/join', { method: 'POST', body: JSON.stringify(body) });
+      vault.set(r.roomId, 'player', r.playerToken);
+      recent.add({ roomId: r.roomId, code: body.code || '', hostToken: '' });
+      location.href = `/player/room/${r.roomId}?playerToken=${r.playerToken}`;
+    } catch (e) {
+      ui.toast(e.message);
+      btn.disabled = false;
+    }
+  };
+
+  document.getElementById('backSeat').onclick = async () => {
+    const list = recent.list().filter((x) => x.hostToken === '');
+    if (!list.length) { ui.toast('本机没有可找回的房间'); return; }
+    for (const item of list) {
+      const token = vault.get(item.roomId, 'player');
+      if (!token) continue;
+      try {
+        const r = await api(`/api/werewolf/rooms/${item.roomId}/state?playerToken=${token}`);
+        if (r.role === 'player') { location.href = `/player/room/${item.roomId}?playerToken=${token}`; return; }
+      } catch { /* 继续尝试下一个 */ }
+    }
+    ui.toast('没有找到可用的座位凭据');
+  };
+</script>
+</body>
+</html>

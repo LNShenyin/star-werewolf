@@ -1,0 +1,1675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>数据中心</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+</head>
+<body data-title="数据中心">
+<div class="wrap">
+  <div class="admin-head" id="adminHead" style="display:none">
+    <img data-brand-mark src="/assets/brand/mark-512.png" alt="标识" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 8px rgba(124,92,224,0.45))" />
+    <div>
+      <div class="name"><span data-brand>星光狼人杀</span><span class="gold" style="font-size:14px;margin-left:8px;letter-spacing:1px">数据中心</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <a class="btn sm ghost" id="systemEntry" href="#" style="display:none">系统管理</a>
+    <div class="staffbar" id="adminAccount" style="display:none">
+      <span id="adminAvatarSlot"><span class="staffavatar fallback">管</span></span>
+      <span class="staffname" id="adminName">超级管理员</span>
+      <button class="btn sm ghost stafflogout" id="logout" type="button">退出登录</button>
+    </div>
+  </div>
+
+  <div id="authPane" class="splash authlogin" style="display:none">
+    <div class="auth-brand">
+      <img class="splash-mark" data-brand-mark src="/assets/brand/mark-512.png" alt="标识" />
+      <h1 class="splash-title" data-brand>星光狼人杀</h1>
+      <div class="splash-sub" data-subtitle>线下活动系统</div>
+    </div>
+
+    <div class="card authcard">
+      <h2 id="authTitle">管理员登录</h2>
+      <p class="lhint" id="authHint">使用管理员账号密码登录数据中心</p>
+
+      <div class="lfield">用户名</div>
+      <input class="linput" id="auser" placeholder="请输入用户名" autocomplete="username" />
+      <div class="lfield">密码</div>
+      <input class="linput" id="apass" type="password" placeholder="请输入密码" autocomplete="current-password" />
+      <div id="apass2Wrap" style="display:none">
+        <div class="lfield">确认密码</div>
+        <input class="linput" id="apass2" type="password" placeholder="再次输入密码" autocomplete="new-password" />
+      </div>
+
+      <button class="lbtn" id="authBtn">登录</button>
+      <button class="lbtn secondary" id="feishuLogin" type="button">飞书登录</button>
+      <p class="lhint" style="margin-top:10px">已绑定飞书的账号可直接登录；如需绑定或解绑，请联系超级管理员在系统管理中处理。</p>
+    </div>
+
+    <div class="splash-foot">
+      <div class="slogan">star-werewolf · 一套内核 · 两种部署 · 四端一致</div>
+      <div class="copyright">© 2026 辽宁神音科技有限公司 · MIT License</div>
+    </div>
+  </div>
+
+  <div id="mainPane" style="display:none">
+    <div class="tabs admin-tabs">
+      <div class="tab on" data-tab="overview">总览</div>
+      <div class="tab" data-tab="rooms">房间</div>
+      <div class="tab" data-tab="director">导播台</div>
+      <div class="tab" data-tab="schedule">赛程</div>
+      <div class="tab" data-tab="players">选手库</div>
+      <div class="tab" data-tab="permissions">赛事权限</div>
+      <div class="tab" data-tab="presets">贴片预设</div>
+      <div class="tab" data-tab="ops">运营日志</div>
+    </div>
+
+    <div class="pane" id="pane-overview">
+      <div class="card tight overview-head">
+        <div>
+          <h2 style="margin-bottom:4px">赛事总览</h2>
+          <div class="hint">PM、导播、赛事运营的同一块现场看板；数据来自当前赛事库，自动刷新。</div>
+        </div>
+        <div class="row" style="gap:8px;align-items:center">
+          <span class="hint" id="ovMeta"></span>
+          <button class="btn sm ghost" id="ovRefresh">刷新</button>
+        </div>
+      </div>
+      <div class="kpi-grid" id="ovKpis"></div>
+      <div class="ops-grid">
+        <div class="card">
+          <div class="card-head"><h2>现场房间</h2><a class="hint link-gold" data-open-tab="rooms">全部房间 →</a></div>
+          <div id="ovLive" class="compact-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h2>今日赛程</h2><a class="hint link-gold" data-open-tab="schedule">排期 →</a></div>
+          <div id="ovSchedule" class="compact-list"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h2>需要关注</h2><span class="hint">超过 20 分钟无活动、赛程缺房间、预设缺失等</span></div>
+        <div id="ovAlerts" class="alert-list"></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-director" style="display:none">
+      <div class="card tight overview-head">
+        <div>
+          <h2 style="margin-bottom:4px">导播台</h2>
+          <div class="hint">按房间看当前阶段、发言倒计时、投票进度和贴片入口；倒计时每秒本地刷新，列表每 20 秒同步。</div>
+        </div>
+        <div class="row" style="gap:8px;align-items:center">
+          <span class="hint" id="dirMeta"></span>
+          <button class="btn sm ghost" id="dirRefresh">刷新</button>
+        </div>
+      </div>
+      <div class="live-grid" id="dirRooms"></div>
+    </div>
+
+    <div class="pane" id="pane-schedule" style="display:none">
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <input class="input" type="date" id="scheduleDate" style="max-width:170px" aria-label="赛程日期" />
+          <select class="input" id="scheduleStatus" style="max-width:150px">
+            <option value="">全部状态</option>
+            <option value="planned">待开始</option>
+            <option value="ready">已就绪</option>
+            <option value="live">进行中</option>
+            <option value="done">已结束</option>
+            <option value="cancelled">已取消</option>
+          </select>
+          <button class="btn sm" id="scheduleQuery">查询</button>
+          <button class="btn sm ghost" id="scheduleToday">今天</button>
+          <button class="btn sm ghost" id="scheduleClear">全部</button>
+          <div style="flex:1"></div>
+          <button class="btn sm primary" id="scheduleAdd">新增场次</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table schedule-table">
+            <thead><tr>
+              <th>时间</th><th>场次</th><th>状态</th><th>关联房间</th><th>负责人</th><th>备注</th><th>操作</th>
+            </tr></thead>
+            <tbody id="scheduleRows"></tbody>
+          </table>
+        </div>
+        <div class="hint" id="scheduleMeta" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-ops" style="display:none">
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center">
+          <select class="input" id="opsType" style="max-width:150px">
+            <option value="">全部类型</option>
+            <option value="handover">交接</option>
+            <option value="incident">异常</option>
+            <option value="decision">判罚 / 决策</option>
+            <option value="result">赛后结果</option>
+            <option value="note">备注</option>
+          </select>
+          <input class="input" id="opsKeyword" placeholder="搜索标题 / 内容 / 房间 / 操作人" style="max-width:260px" />
+          <button class="btn sm" id="opsQuery">搜索</button>
+          <div style="flex:1"></div>
+          <button class="btn sm primary" id="opsAdd">记录交接 / 决策 / 备注</button>
+        </div>
+      </div>
+      <div class="card ops-card">
+        <div class="card-head"><h2>运营时间线</h2><span class="hint">异常、赛后结果由系统自动收录；交接、判罚 / 决策、备注可手动填写</span></div>
+        <div id="opsList" class="ops-list"></div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-rooms">
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <select class="input" id="roomStatus" style="max-width:160px">
+            <option value="">全部状态</option>
+            <option value="waiting">候场</option>
+            <option value="role_confirm">确认身份</option>
+            <option value="night_wolf">夜晚</option>
+            <option value="day_speech">白天发言</option>
+            <option value="day_vote">投票</option>
+            <option value="ended">已结束</option>
+          </select>
+          <div class="date-range" id="roomRangeWrap">
+            <input class="input" id="roomRange" readonly placeholder="全部日期" aria-label="选择日期范围" />
+            <div class="date-pop" id="datePop" hidden>
+              <div class="date-pop-head">
+                <button type="button" class="dp-nav" data-dp="-1" aria-label="上个月">‹</button>
+                <span id="dpTitle"></span>
+                <button type="button" class="dp-nav" data-dp="1" aria-label="下个月">›</button>
+              </div>
+              <div class="dp-quick">
+                <button type="button" data-dq="today">今天</button>
+                <button type="button" data-dq="7">近 7 天</button>
+                <button type="button" data-dq="30">近 30 天</button>
+              </div>
+              <div class="dp-week"><span>日</span><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span></div>
+              <div class="dp-grid" id="dpGrid"></div>
+              <div class="date-pop-foot">
+                <button type="button" class="btn sm ghost" id="dpClear">清空</button>
+                <button type="button" class="btn sm primary" id="dpApply">确定</button>
+              </div>
+            </div>
+          </div>
+          <input class="input" id="roomCode" placeholder="房间码" style="max-width:130px" />
+          <input class="input" id="roomGameId" placeholder="对局 ID" style="max-width:200px" />
+          <button class="btn sm" id="roomQuery">查询</button>
+          <button class="btn sm ghost" id="roomReset">重置</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr>
+              <th>房间码</th><th>局型</th><th>阶段</th><th>人数</th><th>赛事</th><th>主持人</th><th>创建时间</th><th>操作</th>
+            </tr></thead>
+            <tbody id="roomRows"></tbody>
+          </table>
+        </div>
+        <div class="row spread" style="margin-top:10px">
+          <span class="hint" id="roomPageInfo"></span>
+          <span class="row" style="gap:8px">
+            <button class="btn sm ghost" id="roomPrev">上一页</button>
+            <button class="btn sm ghost" id="roomNext">下一页</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-players" style="display:none">
+      <div class="card">
+        <div class="row" style="gap:8px;flex-wrap:wrap">
+          <input class="input" id="playerKeyword" placeholder="账号 / 昵称 / 飞书名" style="max-width:240px" />
+          <button class="btn sm" id="playerQuery">查询</button>
+          <div style="flex:1"></div>
+          <button class="btn sm ghost" id="batchImport">批量导入</button>
+          <button class="btn sm primary" id="addPlayer">新增选手</button>
+        </div>
+      </div>
+      <div class="card pcard">
+        <div class="table-wrap">
+          <table class="table pdt">
+            <thead><tr>
+              <th class="c-player">选手</th><th class="c-account">账号</th><th class="c-status">状态</th><th class="c-bind">飞书绑定</th>
+              <th class="c-games">参赛次数</th><th class="c-remark">备注</th><th class="c-time">创建时间</th><th class="c-ops">操作</th>
+            </tr></thead>
+            <tbody id="playerRows"></tbody>
+          </table>
+        </div>
+        <div class="pfoot">
+          <span class="hint" id="playerPageInfo"></span>
+          <span class="pfoot-right">
+            <span class="hint">每页</span>
+            <select class="input psize" id="playerPageSize">
+              <option value="20">20</option>
+              <option value="50">50</option>
+              <option value="100" selected>100</option>
+            </select>
+            <button class="btn sm ghost" id="playerPrev">上一页</button>
+            <button class="btn sm ghost" id="playerNext">下一页</button>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-permissions" style="display:none">
+      <div class="card">
+        <h2>授予赛事权限</h2>
+        <div class="hint">选择管理员账号后授予（建房以该账号身份校验，权限与账号绑定）；只有被授予权限的账号才能创建赛事房，未授权用户在所有界面都不会看到赛事入口与赛事房间。</div>
+        <div class="upick" id="permPick">
+          <div class="upick-label">选择用户</div>
+          <input class="upick-input" id="permSearch" placeholder="搜索并选择用户" autocomplete="off" />
+          <div class="upick-list" id="permList" style="display:none"></div>
+          <button class="btn sm primary" id="grantPerm" style="margin-top:12px">授予赛事权限</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>账号</th><th>显示名</th><th>授予人</th><th>授予时间</th><th>操作</th></tr></thead>
+            <tbody id="permRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="pane" id="pane-presets" style="display:none">
+      <div class="card">
+        <h2>贴片预设</h2>
+        <div class="hint">直播贴片显示项：身份、投票、倒计时、直播中。预设可复用到不同房间；关闭身份时贴片显示「？」。</div>
+        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">
+          <input class="input" id="presetName" placeholder="预设名称" style="max-width:200px" />
+          <label class="chip"><input type="checkbox" id="pShowRole" checked /> 显示身份</label>
+          <label class="chip"><input type="checkbox" id="pShowVote" checked /> 显示投票</label>
+          <label class="chip"><input type="checkbox" id="pShowTimer" checked /> 显示倒计时</label>
+          <label class="chip"><input type="checkbox" id="pShowLive" checked /> 显示直播中</label>
+          <button class="btn sm primary" id="presetAdd">新建预设</button>
+        </div>
+      </div>
+      <div class="card">
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th>名称</th><th>设置</th><th>创建时间</th><th>操作</th></tr></thead>
+            <tbody id="presetRows"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+  testMode.ready();
+
+  let adminToken = localStorage.getItem('sw:admin') || '';
+  let me = JSON.parse(localStorage.getItem('sw:adminUser') || 'null');
+  let roomPage = 1;
+  let roomFromDate = '';
+  let roomToDate = '';
+  let playerPage = 1;
+  let activeTab = 'overview';
+  let directorRooms = [];
+  let adminUsers = [];
+
+  // 飞书登录回调把后台会话放在 URL 片段里（不会进服务器日志），这里接住后立刻清掉。
+  {
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const tokenFromHash = hash.get('adminToken');
+    if (tokenFromHash) {
+      adminToken = tokenFromHash;
+      localStorage.setItem('sw:admin', adminToken);
+      const tabFromHash = hash.get('tab');
+      history.replaceState(null, '', location.pathname + location.search + (tabFromHash ? `#tab=${encodeURIComponent(tabFromHash)}` : ''));
+    }
+    if (hash.get('feishuBound')) {
+      history.replaceState(null, '', location.pathname + location.search);
+      setTimeout(() => ui.toast('飞书已绑定'), 300);
+    }
+  }
+  const feishuError = new URLSearchParams(location.search).get('feishuError');
+
+  const H = () => ({ 'x-admin-token': adminToken });
+
+  // 选手详情弹窗
+  function openDetailDialog(p) {
+    const ts = p.createdAt ? new Date(p.createdAt) : null;
+    const pad = (n) => String(n).padStart(2, '0');
+    const time = ts ? `${ts.getFullYear()}/${pad(ts.getMonth() + 1)}/${pad(ts.getDate())} ${pad(ts.getHours())}:${pad(ts.getMinutes())}` : '—';
+    const rows = [
+      ['账号', p.account || '—'],
+      ['状态', p.status === 'active' ? '启用' : '停用'],
+      ['飞书绑定', (p.feishuUserId || p.feishuOpenId) ? (p.feishuName || '已绑定') : '未绑定'],
+      ['飞书 user_id', p.feishuUserId || '—'],
+      ['飞书 open_id', p.feishuOpenId || '—'],
+      ['参赛次数', String(Number(p.gamesPlayed || 0))],
+      ['备注', p.remark || '—'],
+      ['创建时间', time],
+    ];
+    const mask = document.createElement('div');
+    mask.className = 'mask';
+    mask.innerHTML = `
+      <div class="dialog wide">
+        <div class="dlghead">
+          <div class="dlgtitle">选手详情</div>
+          <div class="dlgsub">查看该选手的账号、飞书绑定与参赛信息</div>
+          <button class="dlgclose" data-close>×</button>
+        </div>
+        <div class="dlgwho">
+          ${(p.avatarUrl || p.feishuAvatarUrl)
+            ? `<img class="pavatar" src="${esc(p.avatarUrl || p.feishuAvatarUrl)}" alt="" />`
+            : `<span class="pavatar pinitial">${esc((p.nickname || '?').slice(0, 1))}</span>`}
+          <div>
+            <div class="pname">${esc(p.nickname || p.account)}</div>
+            <div class="psub">${(p.feishuUserId || p.feishuOpenId) ? '已绑定飞书' : '未绑定飞书'}</div>
+          </div>
+        </div>
+        <div class="dlgbody">
+          ${rows.map(([k, v]) => `<div class="dlgrow"><span class="dlgk">${esc(k)}</span><span class="dlgv">${esc(v)}</span></div>`).join('')}
+        </div>
+        <div class="dlgfoot">
+          <button class="btn ghost" data-close>关闭</button>
+        </div>
+      </div>`;
+    document.body.appendChild(mask);
+    mask.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => mask.remove(); });
+    mask.onclick = (e) => { if (e.target === mask) mask.remove(); };
+  }
+
+
+
+  // 选手库操作按钮图标（线性小图标，与后台整体风格一致）
+  const ICON = {
+    edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 20h4l10-10-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg>',
+    info: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 11v6"/><path d="M12 8h.01"/></svg>',
+    key: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="8" cy="8" r="4"/><path d="M11 11l8 8M15 15l2-2M18 18l2-2"/></svg>',
+    sync: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M20 11a8 8 0 0 0-14-4M4 13a8 8 0 0 0 14 4"/><path d="M20 5v6h-6M4 19v-6h6"/></svg>',
+    restore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 5v5h5"/><path d="M19 12a7 7 0 1 0-2 5"/></svg>',
+    unlink: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M9 15l-2 2a3 3 0 0 1-4-4l3-3"/><path d="M15 9l2-2a3 3 0 0 1 4 4l-3 3"/><path d="M8 8l8 8"/></svg>',
+    send: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M21 3L3 11l7 3 3 7 8-18z"/></svg>',
+    shield: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>',
+    link: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M10 14a4 4 0 0 0 6 0l2-2a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-2 2a4 4 0 0 0 6 6l1-1"/></svg>',
+    power: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 4v8"/><path d="M6 7a8 8 0 1 0 12 0"/></svg>',
+    trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 7h16M9 7V5h6v2M7 7l1 13h8l1-13"/></svg>',
+  };
+  const ico = (n) => ICON[n] || '';
+
+  // 后台表单弹窗：返回字段对象，取消返回 null
+  function openFormDialog({ title, sub = '', fields = [], okText = '保存' }) {
+    return new Promise((resolve) => {
+      const mask = document.createElement('div');
+      mask.className = 'mask';
+      mask.innerHTML = `
+        <div class="dialog wide">
+          <div class="dlghead">
+            <div class="dlgtitle">${esc(title)}</div>
+            ${sub ? `<div class="dlgsub">${esc(sub)}</div>` : ''}
+            <button class="dlgclose" data-close>×</button>
+          </div>
+          ${fields.map((f) => `
+            <div class="dlgfield">
+              <label class="dlglabel">${esc(f.label)}</label>
+              <input class="input dlginput" data-key="${esc(f.key)}" type="${f.type || 'text'}"
+                value="${esc(f.value == null ? '' : String(f.value))}"
+                placeholder="${esc(f.placeholder || '')}" ${f.readonly ? 'disabled' : ''} />
+            </div>`).join('')}
+          <div class="dlgfoot">
+            <button class="btn ghost" data-cancel>取消</button>
+            <button class="btn primary" data-ok>${esc(okText)}</button>
+          </div>
+        </div>`;
+      document.body.appendChild(mask);
+      const close = (v) => { mask.remove(); resolve(v); };
+      const collect = () => {
+        const out = {};
+        fields.forEach((f) => {
+          const el = mask.querySelector(`[data-key="${f.key}"]`);
+          out[f.key] = el ? el.value.trim() : '';
+        });
+        return out;
+      };
+      mask.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => close(null); });
+      mask.querySelector('[data-cancel]').onclick = () => close(null);
+      mask.querySelector('[data-ok]').onclick = () => close(collect());
+      const first = mask.querySelector('.dlginput:not([disabled])');
+      if (first) { first.focus(); first.select(); }
+    });
+  }
+
+  function showAuth(hasAdmin) {
+    document.body.classList.add('auth-mode');
+    document.getElementById('authPane').style.display = '';
+    document.getElementById('adminHead').style.display = 'none';
+    document.getElementById('mainPane').style.display = 'none';
+    document.getElementById('authTitle').textContent = hasAdmin ? '管理员登录' : '初始化超级管理员';
+    document.getElementById('authHint').textContent = hasAdmin
+      ? '使用管理员账号密码登录数据中心'
+      : '首次使用，请创建第一个管理员账号（该账号拥有全部权限）';
+    document.getElementById('apass2Wrap').style.display = hasAdmin ? 'none' : 'block';
+    document.getElementById('authBtn').textContent = hasAdmin ? '登录' : '创建并登录';
+    document.getElementById('authBtn').onclick = () => (hasAdmin ? login() : setup());
+    if (feishuError) {
+      document.getElementById('authHint').textContent = feishuError;
+      document.getElementById('authHint').style.color = 'var(--danger, #ff7b8a)';
+      ui.toast(feishuError);
+    }
+  }
+
+  async function boot() {
+    // 先渲染登录卡，避免首屏空白；随后按服务端状态修正（已有会期则改「初始化超级管理员」）
+    if (!adminToken) showAuth(true);
+    try {
+      const st = await api('/api/admin-auth/setup/status');
+      // 后台会话优先；没有后台会话时，若本机已有员工会话（员工入口/前台登录过），服务端会直接补发后台会话。
+      const autoHeaders = {};
+      if (adminToken) autoHeaders['x-admin-token'] = adminToken;
+      const staffToken = localStorage.getItem('sw:staff') || '';
+      if (staffToken) autoHeaders['x-staff-token'] = staffToken;
+      if (adminToken || staffToken) {
+        try {
+          const r = await api('/api/admin-auth/me', { headers: autoHeaders });
+          me = r.admin;
+          if (r.adminToken) {
+            adminToken = r.adminToken;
+            localStorage.setItem('sw:admin', adminToken);
+          }
+          localStorage.setItem('sw:adminUser', JSON.stringify(me));
+          enterMain();
+          return;
+        } catch { adminToken = ''; localStorage.removeItem('sw:admin'); }
+      }
+      showAuth(st.hasAdmin);
+    } catch (e) {
+      document.getElementById('mainPane').style.display = 'block';
+      document.getElementById('mainPane').innerHTML = `<div class="card">${esc(e.message)}</div>`;
+    }
+  }
+
+  async function login() {
+    try {
+      const r = await api('/api/admin-auth/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('auser').value.trim(),
+          password: document.getElementById('apass').value,
+        }),
+      });
+      adminToken = r.adminToken;
+      me = r.admin;
+      localStorage.setItem('sw:admin', adminToken);
+      localStorage.setItem('sw:adminUser', JSON.stringify(me));
+      enterMain();
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  async function setup() {
+    const p1 = document.getElementById('apass').value;
+    if (p1 !== document.getElementById('apass2').value) { ui.toast('两次密码不一致'); return; }
+    const username = document.getElementById('auser').value.trim();
+    if (!username) { ui.toast('请填写账号'); return; }
+    try {
+      await api('/api/admin-auth/setup/first-admin', {
+        method: 'POST',
+        body: JSON.stringify({ username, nickname: username, password: p1 }),
+      });
+      const r = await api('/api/admin-auth/login', {
+        method: 'POST', body: JSON.stringify({ username, password: p1 }),
+      });
+      adminToken = r.adminToken;
+      me = r.admin;
+      localStorage.setItem('sw:admin', adminToken);
+      localStorage.setItem('sw:adminUser', JSON.stringify(me));
+      enterMain();
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  // 右侧账号角标沿用员工会话（sw:staff）的样式：头像 + 昵称 + 退出登录。
+  function fillAccount() {
+    let staffUser = null;
+    try { staffUser = JSON.parse(localStorage.getItem('sw:staffUser') || 'null'); } catch {}
+    const name = String((staffUser && (staffUser.name || staffUser.nickname)) || me.nickname || me.username || '管理员');
+    const avatarUrl = (staffUser && staffUser.avatarUrl) || '';
+    document.getElementById('adminName').textContent = name;
+    document.getElementById('adminAvatarSlot').innerHTML = avatarUrl
+      ? `<img class="staffavatar" src="${esc(avatarUrl)}" alt="" />`
+      : `<span class="staffavatar fallback">${esc(name.trim().slice(0, 1) || '管')}</span>`;
+    document.getElementById('adminAccount').style.display = 'flex';
+  }
+
+  function enterMain() {
+    document.body.classList.remove('auth-mode');
+    document.getElementById('authPane').style.display = 'none';
+    document.getElementById('adminHead').style.display = 'flex';
+    document.getElementById('mainPane').style.display = 'block';
+    const isSuper = me.role === 'super';
+    fillAccount();
+    const systemEntry = document.getElementById('systemEntry');
+    if (isSuper) {
+      systemEntry.style.display = 'inline-block';
+      api('/api/system/settings', { headers: H() })
+        .then((r) => { systemEntry.href = r.entryPath; })
+        .catch(() => { systemEntry.style.display = 'none'; });
+    } else {
+      systemEntry.style.display = 'none';
+    }
+    adminUsers = [];
+    loadAdminAccounts();
+    const hash = new URLSearchParams(location.hash.replace(/^#/, ''));
+    const tab = hash.get('tab') || (location.hash || '').replace(/^#/, '');
+    activateTab(['overview', 'rooms', 'director', 'schedule', 'players', 'permissions', 'presets', 'ops'].includes(tab) ? tab : 'overview');
+  }
+
+  document.getElementById('logout').onclick = async () => {
+    try { await api('/api/admin-auth/logout', { method: 'POST', headers: H() }); } catch {}
+    // 员工会话也会让 /DB 自动免登录，退出后台时一并清掉，否则刷新就又进来了。
+    const staffToken = localStorage.getItem('sw:staff') || '';
+    if (staffToken) {
+      try { await api('/api/staff-auth/logout', { method: 'POST', headers: { 'x-staff-token': staffToken } }); } catch {}
+      localStorage.removeItem('sw:staff');
+      localStorage.removeItem('sw:staffUser');
+    }
+    localStorage.removeItem('sw:admin');
+    localStorage.removeItem('sw:adminUser');
+    location.reload();
+  };
+
+  function tabLocked(name) {
+    const t = document.querySelector(`.admin-tabs .tab[data-tab="${name}"]`);
+    return Boolean(t && t.dataset.locked === '1');
+  }
+
+  function activateTab(name) {
+    if (tabLocked(name)) { ui.toast('当前授权版本不支持该功能'); name = 'overview'; }
+    activeTab = name || 'overview';
+    document.querySelectorAll('.admin-tabs .tab').forEach((x) => {
+      x.classList.toggle('on', x.dataset.tab === activeTab);
+    });
+    ['overview', 'rooms', 'director', 'schedule', 'players', 'permissions', 'presets', 'ops'].forEach((k) => {
+      const pane = document.getElementById(`pane-${k}`);
+      if (pane) pane.style.display = k === activeTab ? 'block' : 'none';
+    });
+    if (activeTab === 'overview') loadOverview();
+    else if (activeTab === 'rooms') loadRooms();
+    else if (activeTab === 'director') loadDirector();
+    else if (activeTab === 'schedule') loadSchedule();
+    else if (activeTab === 'players') loadPlayers();
+    else if (activeTab === 'permissions') loadPerms();
+    else if (activeTab === 'presets') loadPresets();
+    else if (activeTab === 'ops') loadOps();
+  }
+
+  document.querySelectorAll('.admin-tabs .tab').forEach((t) => {
+    t.onclick = () => {
+      if (t.dataset.locked === '1') { ui.toast('当前授权版本不支持该功能'); return; }
+      history.replaceState(null, '', `#${t.dataset.tab}`);
+      activateTab(t.dataset.tab);
+    };
+  });
+
+  (async () => {
+    try {
+      const gate = (await (await fetch('/api/license-gate', { cache: 'no-store' })).json()).gate;
+      if (!gate) return;
+      window.__licenseGate = gate;
+      const lockMap = { director: 'director', presets: 'stagePreset' };
+      document.querySelectorAll('.admin-tabs .tab').forEach((t) => {
+        const f = lockMap[t.dataset.tab];
+        if (f && !gate.features[f]) {
+          t.classList.add('locked');
+          t.dataset.locked = '1';
+          t.title = '当前授权版本不支持该功能';
+        }
+      });
+    } catch { /* 云控不可达时保持服务端兜底 */ }
+  })();
+
+  document.querySelectorAll('[data-open-tab]').forEach((a) => {
+    a.onclick = (e) => {
+      e.preventDefault();
+      activateTab(a.dataset.openTab);
+      history.replaceState(null, '', `#${a.dataset.openTab}`);
+    };
+  });
+
+  // ——— 赛事总览 / 导播 / 赛程 / 运营日志 ———
+  const SCHEDULE_LABEL = { planned: '待开始', ready: '已就绪', live: '进行中', done: '已结束', cancelled: '已取消' };
+  const OPS_LABEL = { handover: '交接', incident: '异常', decision: '判罚 / 决策', result: '赛后结果', note: '备注' };
+  const OPS_MANUAL_LABEL = { handover: '交接', decision: '判罚 / 决策', note: '备注' };
+  const pad = (n) => String(n).padStart(2, '0');
+  function fmtClock(ts) {
+    const d = new Date(ts);
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function fmtDateTime(ts) {
+    const d = new Date(ts);
+    return `${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  }
+  function fromNow(ts) {
+    const sec = Math.max(0, Math.floor((Date.now() - Number(ts || Date.now())) / 1000));
+    if (sec < 60) return '刚刚';
+    if (sec < 3600) return `${Math.floor(sec / 60)} 分钟前`;
+    if (sec < 86400) return `${Math.floor(sec / 3600)} 小时前`;
+    return `${Math.floor(sec / 86400)} 天前`;
+  }
+  function timerText(sec) {
+    if (!sec) return '—';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${pad(s)}`;
+  }
+  function todayInput() {
+    const d = new Date();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function updateTimerNodes() {
+    document.querySelectorAll('[data-timer-deadline]').forEach((el) => {
+      if (el.dataset.timerActive !== '1') return;
+      const sec = Math.max(0, Math.ceil((Number(el.dataset.timerDeadline) - Date.now()) / 1000));
+      el.textContent = timerText(sec);
+      if (sec <= 0) {
+        el.dataset.timerActive = '0';
+        el.textContent = '—';
+      }
+    });
+  }
+  function jumpToDirector(roomId) {
+    activateTab('director');
+    history.replaceState(null, '', '#director');
+    setTimeout(() => {
+      const card = document.getElementById(`dir-card-${roomId}`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.add('highlight');
+        setTimeout(() => card.classList.remove('highlight'), 1200);
+      }
+    }, 150);
+  }
+
+  async function loadOverview(silent = false) {
+    try {
+      const r = await api('/api/werewolf/admin/dashboard', { headers: H() });
+      const t = r.totals || {};
+      document.getElementById('ovMeta').textContent = `更新 ${fmtClock(Date.now())}`;
+      document.getElementById('ovKpis').innerHTML = [
+        ['今日房间', t.todayRooms || 0, '今日新建'],
+        ['进行中', t.active || 0, '未结束'],
+        ['赛事房', `${t.tournamentActive || 0} / ${t.tournament || 0}`, '进行中 / 累计'],
+        ['选手库', t.players || 0, '位'],
+        ['今日完赛', t.todayEnded || 0, '已结束'],
+        ['贴片预设', t.presets || 0, '套'],
+      ].map(([label, value, sub]) => `
+        <div class="kpi-card">
+          <div class="kpi-label">${label}</div>
+          <div class="kpi-value">${value}</div>
+          <div class="kpi-sub">${sub}</div>
+        </div>`).join('');
+
+      const live = r.liveRooms || [];
+      document.getElementById('ovLive').innerHTML = live.length ? live.map((x) => `
+        <button class="compact-row" data-ov-room="${x.id}">
+          <span class="compact-main">
+            <span class="gold mono">${esc(x.code)}</span>
+            <span class="chip ${x.phase === 'ended' ? '' : 'on'}">${esc(x.phaseLabel || x.phase)}</span>
+            ${x.isTournament ? '<span class="chip on">赛事</span>' : ''}
+          </span>
+          <span class="compact-sub">${esc(x.scriptLabel || '')} · ${x.players}/${x.seats} 人 · ${esc(x.hostName || '—')}</span>
+          <span class="compact-right">${fromNow(x.lastActivityAt)}</span>
+        </button>`).join('') : '<div class="empty-line">当前没有进行中的房间</div>';
+
+      document.querySelectorAll('[data-ov-room]').forEach((b) => {
+        b.onclick = () => jumpToDirector(b.dataset.ovRoom);
+      });
+
+      const schedule = r.todaySchedule || [];
+      document.getElementById('ovSchedule').innerHTML = schedule.length ? schedule.map((x) => `
+        <div class="compact-row static">
+          <span class="compact-time mono">${esc(x.start || '--:--')}</span>
+          <span class="compact-main">
+            <span>${esc(x.title)}</span>
+            <span class="chip ${x.status === 'live' ? 'on' : ''}">${SCHEDULE_LABEL[x.status] || x.status}</span>
+          </span>
+          <span class="compact-right">${x.roomCode ? esc(x.roomCode) : '<span class="hint">未关联房间</span>'}</span>
+        </div>`).join('') : '<div class="empty-line">今天还没有排期</div>';
+
+      const alerts = r.alerts || [];
+      document.getElementById('ovAlerts').innerHTML = alerts.length ? alerts.map((a) => `
+        <div class="alert-item ${a.level === 'warn' ? 'warn' : ''}">
+          <span class="alert-dot"></span>${esc(a.text)}
+        </div>`).join('') : '<div class="empty-line">当前没有需要关注的事项</div>';
+    } catch (e) {
+      if (!silent) ui.toast(e.message);
+    }
+  }
+
+  async function loadDirector(silent = false) {
+    try {
+      const r = await api('/api/werewolf/admin/director', { headers: H() });
+      directorRooms = r.rooms || [];
+      const totals = r.totals || {};
+      document.getElementById('dirMeta').textContent = `${totals.active || 0} 个房间进行中 · 赛事 ${totals.tournament || 0} · 候场 ${totals.waiting || 0} · 更新 ${fmtClock(Date.now())}`;
+      const wrap = document.getElementById('dirRooms');
+      if (!directorRooms.length) {
+        wrap.innerHTML = '<div class="card empty-line">当前没有进行中的房间，先去房间页开房或等待主持人开赛。</div>';
+        return;
+      }
+      wrap.innerHTML = directorRooms.map((x) => {
+        const timerActive = Number(x.timerSeconds) > 0 ? '1' : '0';
+        const hasVote = String(x.phase).includes('vote') || x.voteFinished;
+        const isTournament = x.isTournament ? '<span class="chip on">赛事</span>' : '<span class="chip">普通</span>';
+        return `
+        <div class="live-card" id="dir-card-${x.id}">
+          <div class="live-top">
+            <div><span class="live-code">${esc(x.code)}</span> ${isTournament}</div>
+            <span class="live-phase">${esc(x.phaseLabel || x.phase)}</span>
+          </div>
+          <div class="live-sub">${esc(x.scriptLabel || '')} · ${esc(x.hostName || '未记录主持人')} · 更新 ${fromNow(x.lastActivityAt)}</div>
+          <div class="live-stats">
+            <div><span class="hint">座位</span><b>${x.players}/${x.seats}</b></div>
+            <div><span class="hint">存活</span><b>${x.alive}</b></div>
+            <div><span class="hint">已确认</span><b>${x.confirmed}</b></div>
+            <div><span class="hint">进程</span><b>${x.dayNo ? `第 ${x.dayNo} 天` : (x.nightNo ? `第 ${x.nightNo} 夜` : '—')}</b></div>
+          </div>
+          <div class="live-supplement">
+            <div><span class="live-label">发言倒计时</span><span class="live-timer" data-timer-deadline="${Date.now() + (Number(x.timerSeconds) || 0) * 1000}" data-timer-active="${timerActive}">${timerText(x.timerSeconds)}</span></div>
+            <div><span class="live-label">投票</span><span>${hasVote ? `${x.ballotCount}/${x.voterCount} 已投${x.voteFinished ? ' · 本轮结束' : ''}${x.voteTarget ? ` · ${x.voteTarget[0]} 号 ${x.voteTarget[1]} 票` : ''}` : '—'}</span></div>
+          </div>
+          ${x.isTournament && x.calledSeat ? `<div class="live-call">正在叫号：<b>${x.calledSeat} 号</b></div>` : ''}
+          <div class="live-actions">
+            ${x.isTournament ? `
+            <button class="btn sm primary" data-dir-stage="${x.id}">打开贴片</button>
+            <button class="btn sm ghost" data-dir-copy="${x.id}">复制链接</button>` : ''}
+            <button class="btn sm ghost" data-dir-review="${x.id}">复盘</button>
+          </div>
+        </div>`;
+      }).join('');
+      document.querySelectorAll('[data-dir-stage]').forEach((b) => { b.onclick = () => window.open(`/stage/${b.dataset.dirStage}`, '_blank'); });
+      document.querySelectorAll('[data-dir-copy]').forEach((b) => {
+        b.onclick = () => copy(`${location.origin}/stage/${b.dataset.dirCopy}`);
+      });
+      document.querySelectorAll('[data-dir-review]').forEach((b) => { b.onclick = () => { location.href = `/review/${b.dataset.dirReview}?token=${adminToken}`; }; });
+      updateTimerNodes();
+    } catch (e) {
+      if (!silent) ui.toast(e.message);
+    }
+  }
+
+  async function loadSchedule() {
+    const date = document.getElementById('scheduleDate').value;
+    const status = document.getElementById('scheduleStatus').value;
+    const qs = new URLSearchParams();
+    if (date) qs.set('date', date);
+    if (status) qs.set('status', status);
+    try {
+      const r = await api(`/api/werewolf/admin/schedule?${qs}`, { headers: H() });
+      const events = r.events || [];
+      document.getElementById('scheduleMeta').textContent = `共 ${events.length} 场${date ? ` · ${date}` : ''}`;
+      document.getElementById('scheduleRows').innerHTML = events.length ? events.map((x) => `
+        <tr>
+          <td><div class="mono">${esc(x.date)}</div><div class="hint">${esc(x.start)}${x.end ? `–${esc(x.end)}` : ''}</div></td>
+          <td><div>${esc(x.title)}</div><div class="hint">${esc(x.createdBy || '')}</div></td>
+          <td>
+            <select class="input sched-status" data-sched-status="${x.id}">
+              ${Object.entries(SCHEDULE_LABEL).map(([k, v]) => `<option value="${k}" ${x.status === k ? 'selected' : ''}>${v}</option>`).join('')}
+            </select>
+          </td>
+          <td>${x.roomCode ? `<span class="gold mono">${esc(x.roomCode)}</span>` : '<span class="hint">未关联</span>'}</td>
+          <td>${esc(x.owner || '—')}</td>
+          <td class="hint sched-note">${esc(x.note || '—')}</td>
+          <td>
+            <button class="btn sm ghost" data-sched-edit="${x.id}">编辑</button>
+            <button class="btn sm danger" data-sched-del="${x.id}">删除</button>
+          </td>
+        </tr>`).join('') : '<tr><td colspan="7" class="hint">暂无赛程</td></tr>';
+
+      document.querySelectorAll('[data-sched-edit]').forEach((b) => {
+        b.onclick = () => openScheduleDialog(events.find((x) => x.id === b.dataset.schedEdit));
+      });
+      document.querySelectorAll('[data-sched-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('删除这场赛程？')) return;
+          try {
+            await api(`/api/werewolf/admin/schedule/${b.dataset.schedDel}`, { method: 'DELETE', headers: H() });
+            loadSchedule();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-sched-status]').forEach((s) => {
+        s.onchange = async () => {
+          try {
+            await api(`/api/werewolf/admin/schedule/${s.dataset.schedStatus}`, {
+              method: 'PATCH', headers: H(), body: JSON.stringify({ status: s.value }),
+            });
+            ui.toast('赛程状态已更新');
+            loadSchedule();
+          } catch (e) { ui.toast(e.message); loadSchedule(); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  async function openScheduleDialog(event) {
+    const v = await openFormDialog({
+      title: event ? '编辑赛程' : '新增赛程',
+      sub: '用于 PM 排期、导播对时和运营交接；关联房间码后可直接对照直播现场。',
+      okText: event ? '保存修改' : '创建场次',
+      fields: [
+        { key: 'title', label: '场次名称', value: event?.title || '', placeholder: '例如：12 人标准局 · 第二轮' },
+        { key: 'date', label: '日期', type: 'date', value: event?.date || (document.getElementById('scheduleDate').value || todayInput()) },
+        { key: 'start', label: '开始时间', type: 'time', value: event?.start || '19:00' },
+        { key: 'end', label: '结束时间（可选）', type: 'time', value: event?.end || '' },
+        { key: 'roomCode', label: '关联房间码（可选）', value: event?.roomCode || '', placeholder: '例如 T273' },
+        { key: 'owner', label: '负责人', value: event?.owner || '', placeholder: 'PM / 导播 / 运营' },
+        { key: 'note', label: '备注', value: event?.note || '', placeholder: '赛制、注意事项、交接信息' },
+      ],
+    });
+    if (!v) return;
+    if (!v.title) { ui.toast('场次名称不能为空'); return; }
+    try {
+      const path = event ? `/api/werewolf/admin/schedule/${event.id}` : '/api/werewolf/admin/schedule';
+      await api(path, { method: event ? 'PATCH' : 'POST', headers: H(), body: JSON.stringify(v) });
+      ui.toast(event ? '赛程已更新' : '赛程已创建');
+      loadSchedule();
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  async function loadOps() {
+    const type = document.getElementById('opsType').value;
+    const keyword = document.getElementById('opsKeyword').value.trim();
+    const qs = new URLSearchParams({ limit: 80 });
+    if (type) qs.set('type', type);
+    if (keyword) qs.set('keyword', keyword);
+    try {
+      const r = await api(`/api/werewolf/admin/ops-logs?${qs}`, { headers: H() });
+      const logs = r.logs || [];
+      const emptyText = keyword ? '没有匹配的运营记录' : '还没有运营记录';
+      document.getElementById('opsList').innerHTML = logs.length ? logs.map((x) => `
+        <div class="ops-item">
+          <div class="ops-marker"></div>
+          <div class="ops-body">
+            <div class="ops-top">
+              <span class="chip ops-chip ${esc(x.type)}">${OPS_LABEL[x.type] || x.type}</span>
+              <span class="chip" style="font-size:11px">${x.source === 'auto' ? '自动收录' : '手动填写'}</span>
+              ${x.roomCode ? `<span class="gold mono">${esc(x.roomCode)}</span>` : ''}
+              <span class="hint">${fmtDateTime(x.createdAt)}</span>
+              <span class="hint">· ${esc(x.operator || '—')}</span>
+            </div>
+            ${x.title ? `<div class="ops-title">${esc(x.title)}</div>` : ''}
+            <div class="ops-content">${esc(x.content)}</div>
+          </div>
+          <div class="ops-actions">
+            ${x.source === 'auto' ? '<span class="hint">系统记录</span>' : `<button class="btn sm ghost" data-ops-edit="${x.id}">编辑</button>`}
+            <button class="btn sm danger" data-ops-del="${x.id}">删除</button>
+          </div>
+        </div>`).join('') : `<div class="empty-line">${emptyText}</div>`;
+      document.querySelectorAll('[data-ops-edit]').forEach((b) => {
+        b.onclick = async () => {
+          const log = logs.find((x) => x.id === b.dataset.opsEdit);
+          if (!log) return;
+          const v = await openOpsDialog(log);
+          if (!v) return;
+          if (!v.content) { ui.toast('请填写记录内容'); return; }
+          try {
+            await api(`/api/werewolf/admin/ops-logs/${log.id}`, {
+              method: 'PATCH',
+              headers: H(),
+              body: JSON.stringify(v),
+            });
+            ui.toast('运营记录已更新');
+            loadOps();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-ops-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('删除这条运营记录？')) return;
+          try {
+            await api(`/api/werewolf/admin/ops-logs/${b.dataset.opsDel}`, { method: 'DELETE', headers: H() });
+            loadOps();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  function openOpsDialog(log) {
+    return new Promise((resolve) => {
+      const mask = document.createElement('div');
+      mask.className = 'mask';
+      const typeOptions = log && !OPS_MANUAL_LABEL[log.type]
+        ? [[log.type, OPS_LABEL[log.type] || log.type], ...Object.entries(OPS_MANUAL_LABEL)]
+        : Object.entries(OPS_MANUAL_LABEL);
+      mask.innerHTML = `
+        <div class="dialog wide ops-dialog">
+          <div class="dlghead">
+            <div class="dlgtitle">${log ? '编辑运营记录' : '记录交接 / 决策 / 备注'}</div>
+            <div class="dlgsub">交接、判罚 / 决策、备注可手动填写；异常、赛后结果由系统自动收录。</div>
+            <button class="dlgclose" data-close>×</button>
+          </div>
+          <div class="ops-form">
+            <label class="dlgfield"><span class="dlglabel">类型</span>
+              <select class="input" id="opsFormType">
+                ${typeOptions.map(([k, v]) => `<option value="${k}" ${log?.type === k ? 'selected' : ''}>${v}</option>`).join('')}
+              </select>
+            </label>
+            <label class="dlgfield"><span class="dlglabel">关联房间（可选）</span>
+              <input class="input" id="opsFormRoom" value="${esc(log?.roomCode || '')}" placeholder="例如 E102" />
+            </label>
+            <label class="dlgfield"><span class="dlglabel">标题（可选）</span>
+              <input class="input" id="opsFormTitle" value="${esc(log?.title || '')}" placeholder="一句话概括" />
+            </label>
+            <label class="dlgfield"><span class="dlglabel">内容</span>
+              <textarea class="input" id="opsFormContent" rows="5" placeholder="交接事项、判罚 / 决策说明、备注……">${esc(log?.content || '')}</textarea>
+            </label>
+          </div>
+          <div class="dlgfoot">
+            <button class="btn ghost" data-close>取消</button>
+            <button class="btn primary" data-ok>${log ? '保存修改' : '保存记录'}</button>
+          </div>
+        </div>`;
+      document.body.appendChild(mask);
+      const close = (v) => { mask.remove(); resolve(v); };
+      mask.querySelectorAll('[data-close]').forEach((b) => { b.onclick = () => close(null); });
+      mask.querySelector('[data-ok]').onclick = () => close({
+        type: mask.querySelector('#opsFormType').value,
+        roomCode: mask.querySelector('#opsFormRoom').value.trim(),
+        title: mask.querySelector('#opsFormTitle').value.trim(),
+        content: mask.querySelector('#opsFormContent').value.trim(),
+      });
+      mask.onclick = (e) => { if (e.target === mask) close(null); };
+      mask.querySelector('#opsFormContent').focus();
+    });
+  }
+
+  document.getElementById('ovRefresh').onclick = () => loadOverview();
+  document.getElementById('dirRefresh').onclick = () => loadDirector();
+  document.getElementById('scheduleQuery').onclick = () => loadSchedule();
+  document.getElementById('scheduleToday').onclick = () => {
+    document.getElementById('scheduleDate').value = todayInput();
+    loadSchedule();
+  };
+  document.getElementById('scheduleClear').onclick = () => {
+    document.getElementById('scheduleDate').value = '';
+    document.getElementById('scheduleStatus').value = '';
+    loadSchedule();
+  };
+  document.getElementById('scheduleAdd').onclick = () => openScheduleDialog(null);
+  document.getElementById('opsQuery').onclick = () => loadOps();
+  document.getElementById('opsKeyword').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); loadOps(); }
+  });
+  document.getElementById('opsAdd').onclick = async () => {
+    const v = await openOpsDialog(null);
+    if (!v) return;
+    if (!v.content) { ui.toast('请填写记录内容'); return; }
+    try {
+      await api('/api/werewolf/admin/ops-logs', { method: 'POST', headers: H(), body: JSON.stringify(v) });
+      ui.toast('已记录');
+      loadOps();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  // ——— 房间 ———
+  async function loadRooms() {
+    const status = document.getElementById('roomStatus').value;
+    const from = roomFromDate;
+    const to = roomToDate;
+    const code = document.getElementById('roomCode').value.trim();
+    const gameId = document.getElementById('roomGameId').value.trim();
+    const qs = new URLSearchParams({ page: roomPage, pageSize: 20 });
+    if (status) qs.set('status', status);
+    if (from) qs.set('from', from);
+    if (to) qs.set('to', to);
+    if (code) qs.set('code', code);
+    if (gameId) qs.set('gameId', gameId);
+    try {
+      const r = await api(`/api/werewolf/admin/rooms?${qs}`, { headers: H() });
+      document.getElementById('roomPageInfo').textContent = `共 ${r.total} 间 · 第 ${r.page} 页`;
+      document.getElementById('roomRows').innerHTML = r.rooms.map((x) => `
+        <tr>
+          <td><span class="gold">${x.code}</span><div class="hint">${x.codeReleased ? '房间码已释放' : `${x.id.slice(0, 8)}…`}</div></td>
+          <td>${esc(x.scriptLabel)}</td>
+          <td><span class="chip ${x.phase === 'ended' ? '' : 'on'}">${esc(x.phaseLabel)}</span></td>
+          <td>${x.players} / ${x.seats}${x.tournamentPlayers ? `<div class="hint">赛事 ${x.tournamentPlayers}</div>` : ''}</td>
+          <td>${x.isTournament ? '<span class="chip on">赛事</span>' : '<span class="hint">普通</span>'}</td>
+          <td>${esc(x.hostName || '—')}</td>
+          <td class="hint">${fmtTime(x.createdAt)}</td>
+          <td>
+            <button class="btn sm ghost" data-review="${x.id}">复盘</button>
+            ${x.isTournament ? `
+            <button class="btn sm ghost" data-stage="${x.id}">贴片</button>
+            <button class="btn sm ghost" data-copystage="${x.id}">复制贴片链接</button>` : `
+            <button class="btn sm ghost" data-dissolve="${x.id}">解散</button>`}
+          </td>
+        </tr>`).join('') || '<tr><td colspan="8" class="hint">暂无数据</td></tr>';
+
+      document.querySelectorAll('[data-review]').forEach((b) => {
+        b.onclick = () => { location.href = `/review/${b.dataset.review}?token=${adminToken}`; };
+      });
+      document.querySelectorAll('[data-stage]').forEach((b) => {
+        b.onclick = () => { window.open(`/stage/${b.dataset.stage}`, '_blank'); };
+      });
+      document.querySelectorAll('[data-copystage]').forEach((b) => {
+        b.onclick = () => copy(`${location.origin}/stage/${b.dataset.copystage}`);
+      });
+      document.querySelectorAll('[data-dissolve]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('解散这个房间？', '房间会立即删除并释放房间码，该房间记录不可恢复。')) return;
+          try {
+            await api(`/api/werewolf/admin/rooms/${b.dataset.dissolve}`, { method: 'DELETE', headers: H() });
+            loadRooms();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  document.getElementById('roomQuery').onclick = () => { roomPage = 1; loadRooms(); };
+  document.getElementById('roomReset').onclick = () => {
+    document.getElementById('roomStatus').value = '';
+    roomFromDate = '';
+    roomToDate = '';
+    document.getElementById('roomRange').value = '';
+    document.getElementById('roomRange').placeholder = '全部日期';
+    document.getElementById('roomCode').value = '';
+    document.getElementById('roomGameId').value = '';
+    roomPage = 1; loadRooms();
+  };
+  document.getElementById('roomPrev').onclick = () => { if (roomPage > 1) { roomPage--; loadRooms(); } };
+  document.getElementById('roomNext').onclick = () => { roomPage++; loadRooms(); };
+
+  // ——— 日期范围选择 ———
+  const dpWrap = document.getElementById('roomRangeWrap');
+  const dpInput = document.getElementById('roomRange');
+  const dpPop = document.getElementById('datePop');
+  const dpGrid = document.getElementById('dpGrid');
+  const dpTitle = document.getElementById('dpTitle');
+  const pad2 = (n) => String(n).padStart(2, '0');
+  const dateStr = (d) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  const dateVal = (s) => {
+    if (!s) return null;
+    const [y, m, d] = s.split('-').map(Number);
+    return new Date(y, m - 1, d).getTime();
+  };
+  let dpView = new Date();
+  let dpStart = null;
+  let dpEnd = null;
+
+  function updateRangeLabel() {
+    dpInput.value = roomFromDate && roomToDate
+      ? (roomFromDate === roomToDate ? roomFromDate : `${roomFromDate} ~ ${roomToDate}`)
+      : '';
+    dpInput.placeholder = '全部日期';
+  }
+
+  function renderCal() {
+    const y = dpView.getFullYear();
+    const m = dpView.getMonth();
+    dpTitle.textContent = `${y} 年 ${m + 1} 月`;
+    const first = new Date(y, m, 1);
+    const days = new Date(y, m + 1, 0).getDate();
+    const lead = first.getDay();
+    const today = dateStr(new Date());
+    let html = '<span class="dp-blank"></span>'.repeat(lead);
+    for (let i = 1; i <= days; i += 1) {
+      const t = new Date(y, m, i).getTime();
+      const key = dateStr(new Date(y, m, i));
+      const cls = ['dp-day'];
+      if (dpStart != null && dpEnd != null && t >= dpStart && t <= dpEnd) cls.push('in-range');
+      if (dpStart != null && t === dpStart) cls.push('edge-start');
+      if (dpEnd != null && t === dpEnd) cls.push('edge-end');
+      if (key === today) cls.push('is-today');
+      html += `<button type="button" class="${cls.join(' ')}" data-day="${key}">${i}</button>`;
+    }
+    dpGrid.innerHTML = html;
+  }
+
+  function openDatePop() {
+    dpStart = dateVal(roomFromDate);
+    dpEnd = dateVal(roomToDate);
+    dpView = new Date(dpStart || Date.now());
+    dpView.setDate(1);
+    renderCal();
+    dpPop.hidden = false;
+  }
+
+  function closeDatePop() { dpPop.hidden = true; }
+
+  function applyRange(start, end) {
+    roomFromDate = start ? dateStr(new Date(start)) : '';
+    roomToDate = end ? dateStr(new Date(end)) : roomFromDate;
+    updateRangeLabel();
+    closeDatePop();
+    roomPage = 1;
+    loadRooms();
+  }
+
+  dpInput.onclick = openDatePop;
+  dpPop.querySelectorAll('[data-dp]').forEach((b) => {
+    b.onclick = () => {
+      dpView.setMonth(dpView.getMonth() + Number(b.dataset.dp));
+      renderCal();
+    };
+  });
+  dpPop.querySelectorAll('[data-dq]').forEach((b) => {
+    b.onclick = () => {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const q = b.dataset.dq;
+      if (q === 'today') applyRange(today.getTime(), today.getTime());
+      else {
+        const start = new Date(today);
+        start.setDate(start.getDate() - (Number(q) - 1));
+        applyRange(start.getTime(), today.getTime());
+      }
+    };
+  });
+  dpGrid.onclick = (e) => {
+    const btn = e.target.closest('[data-day]');
+    if (!btn) return;
+    const t = dateVal(btn.dataset.day);
+    if (dpStart != null && dpEnd == null && t >= dpStart) dpEnd = t;
+    else { dpStart = t; dpEnd = null; }
+    renderCal();
+  };
+  document.getElementById('dpApply').onclick = () => {
+    if (dpStart == null) applyRange(null, null);
+    else applyRange(dpStart, dpEnd == null ? dpStart : dpEnd);
+  };
+  document.getElementById('dpClear').onclick = () => {
+    dpStart = null; dpEnd = null;
+    applyRange(null, null);
+  };
+  document.addEventListener('click', (e) => {
+    if (!dpPop.hidden && !dpWrap.contains(e.target)) closeDatePop();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !dpPop.hidden) closeDatePop();
+  });
+  updateRangeLabel();
+
+  // ——— 选手库 ———
+  async function loadPlayers() {
+    const keyword = document.getElementById('playerKeyword').value.trim();
+    const pageSize = Number(document.getElementById('playerPageSize').value || 100);
+    const qs = new URLSearchParams({ page: playerPage, pageSize });
+    if (keyword) qs.set('keyword', keyword);
+    try {
+      const r = await api(`/api/tournament-players?${qs}`, { headers: H() });
+      window.__players = r.players || [];
+      const pages = Math.max(1, Math.ceil(r.total / r.pageSize));
+      document.getElementById('playerPageInfo').textContent = `共 ${r.total} 条，第 ${r.page} / ${pages} 页`;
+      document.getElementById('playerPrev').disabled = r.page <= 1;
+      document.getElementById('playerNext').disabled = r.page >= pages;
+      document.getElementById('playerRows').innerHTML = r.players.map((p) => {
+        const avatar = p.avatarUrl || p.feishuAvatarUrl || '';
+        const bindAvatar = p.feishuAvatarUrl || '';
+        const day = new Date(p.createdAt || 0);
+        const pad = (n) => String(n).padStart(2, '0');
+        return `
+        <tr>
+          <td>
+            <div class="pcell" data-detail="${p.id}" style="cursor:pointer" title="查看选手详情">
+              ${avatar
+                ? `<img class="pavatar" src="${esc(avatar)}" alt="" onerror="this.onerror=null;this.src='/assets/brand/mark-512.png'" />`
+                : `<span class="pavatar pinitial">${esc((p.nickname || '?').slice(0, 1))}</span>`}
+              <div>
+                <div class="pname">${esc(p.nickname || p.account)}</div>
+                <div class="psub">${avatar ? '自定义头像' : '默认头像'}</div>
+              </div>
+            </div>
+          </td>
+          <td>${esc(p.account)}</td>
+          <td><span class="chip ${p.status === 'active' ? 'on' : ''}">${p.status === 'active' ? '启用' : '停用'}</span></td>
+          <td>${(p.feishuUserId || p.feishuOpenId)
+            ? `<div class="pcell" style="gap:8px">
+                 ${bindAvatar ? `<img class="pbindavatar" src="${esc(bindAvatar)}" alt="" />` : '<span class="pbindavatar pinitial">飞</span>'}
+                 <span class="pbindname">${esc(p.feishuName || '已绑定')}</span>
+               </div>`
+            : '<span class="hint">未绑定</span>'}</td>
+          <td>${Number(p.gamesPlayed || 0)}</td>
+          <td class="hint">${esc(p.remark || '—')}</td>
+          <td><div>${pad(day.getMonth() + 1)}/${pad(day.getDate())}</div><div class="hint">${pad(day.getHours())}:${pad(day.getMinutes())}</div></td>
+          <td>
+            <div class="pops">
+              <button class="btn sm pill only-narrow" data-detail="${p.id}">${ico('info')}详情</button>
+              <button class="btn sm pill" data-edit="${p.id}">${ico('edit')}编辑</button>
+              <button class="btn sm pill" data-reset="${p.id}">${ico('key')}密码</button>
+              ${(p.feishuUserId || p.feishuOpenId) ? `
+                <button class="btn sm pill" data-syncavatar="${p.id}">${ico('sync')}同步头像</button>
+                <button class="btn sm pill" data-restoreavatar="${p.id}">${ico('restore')}恢复飞书</button>
+                <button class="btn sm pill danger" data-unbind="${p.id}">${ico('unlink')}解绑</button>
+                <button class="btn sm pill" data-testfeishu="${p.id}">${ico('send')}测试发送</button>
+              ` : `<button class="btn sm pill" data-bind="${p.id}" data-label="${esc(p.nickname || p.account)}">${ico('link')}绑定飞书</button>`}
+              <button class="btn sm pill" data-checkfeishu="${p.id}">${ico('shield')}检查身份</button>
+              <button class="btn sm pill" data-toggle="${p.id}" data-status="${p.status}">${ico('power')}${p.status === 'active' ? '停用' : '启用'}</button>
+              <button class="btn sm pill danger" data-del="${p.id}">${ico('trash')}删除</button>
+            </div>
+          </td>
+        </tr>`;
+      }).join('') || '<tr><td colspan="8" class="hint">暂无数据</td></tr>';
+
+      document.querySelectorAll('[data-reset]').forEach((b) => {
+        b.onclick = async () => {
+          const p = (window.__players || []).find((x) => x.id === b.dataset.reset) || {};
+          const v = await openFormDialog({
+            title: `重置密码${p.nickname || p.account ? ` - ${p.nickname || p.account}` : ''}`,
+            sub: '为该选手设置新的登录密码',
+            okText: '确认重置',
+            fields: [{ key: 'password', label: '新密码', type: 'password', placeholder: '请输入新密码' }],
+          });
+          if (!v) return;
+          if (!v.password) { ui.toast('请输入新密码'); return; }
+          if (v.password.length < 6) { ui.toast('密码至少 6 位'); return; }
+          try {
+            await api(`/api/tournament-players/${b.dataset.reset}/reset-password`, {
+              method: 'POST', headers: H(), body: JSON.stringify({ password: v.password }),
+            });
+            ui.toast('密码已重置');
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-bind]').forEach((b) => {
+        b.onclick = () => openBindDialog(b.dataset.bind, b.dataset.label || '');
+      });
+      document.querySelectorAll('[data-checkfeishu]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            const r = await api(`/api/tournament-players/${b.dataset.checkfeishu}/feishu-identity`, { headers: H() });
+            await ui.confirm('飞书身份检查', [
+              r.hint,
+              r.contactName ? `通讯录姓名：${r.contactName}` : '',
+              r.feishuMobile ? `手机号：${r.feishuMobile}` : '',
+              r.feishuEmail ? `邮箱：${r.feishuEmail}` : '',
+              r.feishuUserId ? `user_id：${r.feishuUserId}` : '',
+              r.feishuOpenId ? `open_id：${r.feishuOpenId}` : '',
+              r.error ? `错误：${r.error}` : '',
+            ].filter(Boolean).join(' · '));
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-syncavatar]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            const r = await api(`/api/tournament-players/${b.dataset.syncavatar}/sync-feishu-avatar`, { method: 'POST', headers: H() });
+            ui.toast(r.avatarUrl ? '已同步飞书头像' : '已同步');
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-restoreavatar]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('恢复原头像？', '会清空已同步的飞书头像，回到同步前的头像。')) return;
+          try {
+            await api(`/api/tournament-players/${b.dataset.restoreavatar}/restore-avatar`, { method: 'POST', headers: H() });
+            ui.toast('已恢复原头像');
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-detail]').forEach((b) => {
+        b.onclick = () => {
+          const p = (window.__players || []).find((x) => x.id === b.dataset.detail);
+          if (p) openDetailDialog(p);
+        };
+      });
+      document.querySelectorAll('[data-edit]').forEach((b) => {
+        b.onclick = async () => {
+          const p = (window.__players || []).find((x) => x.id === b.dataset.edit);
+          if (!p) return;
+          const v = await openFormDialog({
+            title: '编辑选手',
+            sub: '修改选手基本信息',
+            okText: '保存修改',
+            fields: [
+              { key: 'account', label: '账号', value: p.account, readonly: true },
+              { key: 'nickname', label: '昵称', value: p.nickname || '' },
+              { key: 'avatarUrl', label: '头像 URL（可选）', value: p.avatarUrl || '' },
+              { key: 'remark', label: '备注（可选）', value: p.remark || '' },
+            ],
+          });
+          if (!v) return;
+          if (!v.nickname) { ui.toast('昵称不能为空'); return; }
+          try {
+            await api(`/api/tournament-players/${b.dataset.edit}`, {
+              method: 'PATCH', headers: H(),
+              body: JSON.stringify({ nickname: v.nickname, avatarUrl: v.avatarUrl, remark: v.remark }),
+            });
+            ui.toast('已保存');
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-unbind]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('解绑该选手的飞书身份？', '解绑后座位通知与飞书入座匹配都会失效。')) return;
+          try {
+            await api(`/api/tournament-players/${b.dataset.unbind}/unbind-feishu`, { method: 'POST', headers: H() });
+            ui.toast('已解绑');
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-testfeishu]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            await api(`/api/werewolf/settings/feishu/test/${b.dataset.testfeishu}`, { method: 'POST', headers: H() });
+            ui.toast('测试消息已发送');
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-toggle]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            await api(`/api/tournament-players/${b.dataset.toggle}`, {
+              method: 'PATCH', headers: H(),
+              body: JSON.stringify({ status: b.dataset.status === 'active' ? 'disabled' : 'active' }),
+            });
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+      document.querySelectorAll('[data-del]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('删除该选手？')) return;
+          try {
+            await api(`/api/tournament-players/${b.dataset.del}`, { method: 'DELETE', headers: H() });
+            loadPlayers();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  document.getElementById('playerQuery').onclick = () => { playerPage = 1; loadPlayers(); };
+  document.getElementById('playerPageSize').onchange = () => { playerPage = 1; loadPlayers(); };
+  document.getElementById('playerPrev').onclick = () => { if (playerPage > 1) { playerPage--; loadPlayers(); } };
+  document.getElementById('playerNext').onclick = () => { playerPage++; loadPlayers(); };
+
+  document.getElementById('addPlayer').onclick = async () => {
+    const account = await ui.prompt('账号');
+    if (!account) return;
+    const nickname = await ui.prompt('昵称', { value: account });
+    if (!nickname) return;
+    const password = await ui.prompt('初始密码（至少 6 位）');
+    if (!password) return;
+    try {
+      await api('/api/tournament-players', {
+        method: 'POST', headers: H(), body: JSON.stringify({ account, nickname, password }),
+      });
+      ui.toast('已新增');
+      loadPlayers();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  document.getElementById('batchImport').onclick = async () => {
+    const raw = await ui.prompt('粘贴 JSON 数组：[{"account":"a01","nickname":"阿一","password":"123456"}]');
+    if (!raw) return;
+    try {
+      const players = JSON.parse(raw);
+      const r = await api('/api/tournament-players/batch-import', {
+        method: 'POST', headers: H(), body: JSON.stringify({ players }),
+      });
+      ui.toast(`导入成功 ${r.created || 0} 条`);
+      loadPlayers();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  // ——— 权限 ———
+  async function loadPerms() {
+    try {
+      if (!adminUsers.length) await loadAdminAccounts();
+      const r = await api('/api/werewolf/admin/tournament-permissions', { headers: H() });
+      document.getElementById('permRows').innerHTML = r.permissions.map((p) => `
+        <tr>
+          <td>${esc(p.userId.slice(0, 10))}…</td>
+          <td>${esc(p.userName || '—')}</td>
+          <td>${esc(p.grantedBy || '—')}</td>
+          <td class="hint">${fmtTime(p.createdAt)}</td>
+          <td><button class="btn sm danger" data-revoke="${esc(p.userId)}">收回</button></td>
+        </tr>`).join('') || '<tr><td colspan="5" class="hint">暂无授予记录</td></tr>';
+
+      document.querySelectorAll('[data-revoke]').forEach((b) => {
+        b.onclick = async () => {
+          if (!await ui.confirm('收回该账号的赛事权限？')) return;
+          try {
+            await api(`/api/werewolf/admin/tournament-permissions/${b.dataset.revoke}`, { method: 'DELETE', headers: H() });
+            loadPerms();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  // 选手库：搜索飞书成员并绑定（与赛事权限同一套选人交互）
+  function openBindDialog(pid, label) {
+    const mask = document.createElement('div');
+    mask.className = 'mask';
+    mask.innerHTML = `
+      <div class="dialog" style="max-width:400px">
+        <h3>绑定飞书 · ${esc(label || '')}</h3>
+        <div class="upick" style="margin-top:2px;max-width:none">
+          <div class="upick-label">选择飞书成员</div>
+          <input class="upick-input" id="bindSearch" placeholder="输入姓名 / 手机号 / 邮箱搜索" autocomplete="off" />
+          <div class="upick-list" id="bindList" style="display:none"></div>
+          <div class="row" style="gap:8px;margin-top:12px">
+            <button class="btn sm primary" id="bindOk">绑定</button>
+            <button class="btn sm ghost" id="bindCancel">取消</button>
+          </div>
+          <div class="hint" id="bindTip" style="margin-top:10px">手机号 / 邮箱可精确查询；按姓名搜索需要应用开通 directory:employee:search。</div>
+        </div>
+      </div>`;
+    document.body.appendChild(mask);
+
+    let picked = null;
+    let timer = null;
+    const input = mask.querySelector('#bindSearch');
+    const list = mask.querySelector('#bindList');
+    const tip = mask.querySelector('#bindTip');
+
+    const close = () => { clearTimeout(timer); mask.remove(); };
+
+    function renderUsers(users) {
+      list.innerHTML = users.length
+        ? users.map((u, i) => `
+          <div class="upick-item" data-idx="${i}">
+            ${u.avatar
+              ? `<img class="upick-avatar" src="${esc(u.avatar)}" alt="" />`
+              : `<span class="upick-avatar upick-initial">${esc((u.name || '?').slice(0, 1))}</span>`}
+            <div>
+              <div class="upick-name">${esc(u.name || u.mobile || u.email || '飞书成员')}</div>
+              <div class="upick-dept">${esc(u.department || (u.name ? (u.mobile || u.email || '飞书成员') : '未取到姓名与部门，需 contact:user.base:readonly'))}</div>
+            </div>
+          </div>`).join('')
+        : '<div class="upick-empty">没有匹配的成员</div>';
+      list.style.display = 'block';
+      list.querySelectorAll('.upick-item').forEach((el) => {
+        el.onclick = () => {
+          picked = users[Number(el.dataset.idx)];
+          input.value = picked.name || picked.mobile || picked.email || '';
+          list.querySelectorAll('.upick-item').forEach((x) => x.classList.remove('on'));
+          el.classList.add('on');
+          list.style.display = 'none';
+        };
+      });
+    }
+
+    input.oninput = () => {
+      picked = null;
+      clearTimeout(timer);
+      const kw = input.value.trim();
+      if (!kw) { list.style.display = 'none'; return; }
+      timer = setTimeout(async () => {
+        tip.textContent = '搜索中…';
+        try {
+          const r = await api(`/api/tournament-players/${pid}/search-feishu`, {
+            method: 'POST', headers: H(), body: JSON.stringify({ keyword: kw }),
+          });
+          renderUsers(r.users || []);
+          tip.textContent = (r.users || []).length ? '选中成员后点「绑定」' : '没有匹配的成员，换个关键词';
+        } catch (e) {
+          list.innerHTML = `<div class="upick-empty">${esc(e.message)}</div>`;
+          list.style.display = 'block';
+          tip.textContent = '搜索失败';
+        }
+      }, 350);
+    };
+
+    mask.querySelector('#bindCancel').onclick = close;
+    mask.onclick = (ev) => { if (ev.target === mask) close(); };
+
+    mask.querySelector('#bindOk').onclick = async () => {
+      if (!picked) { ui.toast('先搜索并选择一个飞书成员'); return; }
+      try {
+        await api(`/api/tournament-players/${pid}/bind-feishu`, {
+          method: 'POST', headers: H(),
+          body: JSON.stringify({
+            feishuOpenId: picked.openId, feishuUserId: picked.userId,
+            feishuName: picked.name, feishuAvatarUrl: picked.avatar,
+            feishuMobile: picked.mobile, feishuEmail: picked.email,
+          }),
+        });
+        ui.toast(picked.name ? '已绑定飞书' : '已绑定；姓名/头像需应用开通 contact:user.base:readonly 后显示');
+        close();
+        loadPlayers();
+      } catch (e) { ui.toast(e.message); }
+    };
+  }
+
+  // 赛事权限：搜索并选择后台账号后授予
+  let pickedUser = null;
+
+  async function loadAdminAccounts() {
+    try {
+      const r = await api('/api/werewolf/admin/accounts', { headers: H() });
+      adminUsers = r.accounts || [];
+    } catch (e) {
+      adminUsers = [];
+    }
+  }
+  const permInput = document.getElementById('permSearch');
+  const permList = document.getElementById('permList');
+
+  function closePermList() { permList.style.display = 'none'; }
+
+  function renderPermUsers(users) {
+    permList.innerHTML = users.length
+      ? users.map((u, i) => `
+        <div class="upick-item" data-idx="${i}">
+          <span class="upick-avatar upick-initial">${esc((u.username || '?').slice(0, 1))}</span>
+          <div>
+            <div class="upick-name">${esc(u.username || '未命名')}</div>
+            <div class="upick-dept">${u.role === 'super' ? '超级管理员' : '管理员'}${u.status !== 'active' ? ' · 已停用' : ''}</div>
+          </div>
+        </div>`).join('')
+      : '<div class="upick-empty">没有匹配的账号，换个关键词试试</div>';
+    permList.style.display = 'block';
+    permList.querySelectorAll('.upick-item').forEach((el) => {
+      el.onclick = () => {
+        pickedUser = users[Number(el.dataset.idx)];
+        permInput.value = pickedUser.username || '';
+        permList.querySelectorAll('.upick-item').forEach((x) => x.classList.remove('on'));
+        el.classList.add('on');
+        closePermList();
+      };
+    });
+  }
+
+  function filterAdmins() {
+    const kw = permInput.value.trim().toLowerCase();
+    const hit = kw
+      ? adminUsers.filter((u) => String(u.username || '').toLowerCase().includes(kw))
+      : adminUsers;
+    renderPermUsers(hit.slice(0, 8));
+  }
+
+  permInput.oninput = () => { pickedUser = null; filterAdmins(); };
+  permInput.onfocus = () => filterAdmins();
+  document.addEventListener('click', (ev) => {
+    if (!document.getElementById('permPick').contains(ev.target)) closePermList();
+  });
+
+  document.getElementById('grantPerm').onclick = async () => {
+    if (!pickedUser) { ui.toast('先搜索并选择一个后台账号'); return; }
+    try {
+      await api('/api/werewolf/admin/tournament-permissions', {
+        method: 'POST', headers: H(),
+        body: JSON.stringify({ userId: pickedUser.id, userName: pickedUser.username }),
+      });
+      ui.toast('已授予赛事权限');
+      permInput.value = '';
+      pickedUser = null;
+      loadPerms();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  // ——— 预设 ———
+  async function loadPresets() {
+    try {
+      const r = await api('/api/werewolf/admin/stage-presets', { headers: H() });
+      document.getElementById('presetRows').innerHTML = r.presets.map((p) => `
+        <tr>
+          <td>${esc(p.name)}</td>
+          <td class="hint">身份 ${p.settings.showRole === false ? '关' : '开'} · 投票 ${p.settings.showVote === false ? '关' : '开'} · 倒计时 ${p.settings.showTimer === false ? '关' : '开'} · 直播中 ${p.settings.footerLive && p.settings.footerLive.show === false ? '关' : '开'}</td>
+          <td class="hint">${fmtTime(p.createdAt)}</td>
+          <td><button class="btn sm danger" data-delpreset="${p.id}">删除</button></td>
+        </tr>`).join('') || '<tr><td colspan="4" class="hint">暂无预设</td></tr>';
+      document.querySelectorAll('[data-delpreset]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            await api(`/api/werewolf/admin/stage-presets/${b.dataset.delpreset}`, { method: 'DELETE', headers: H() });
+            loadPresets();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  document.getElementById('presetAdd').onclick = async () => {
+    const name = document.getElementById('presetName').value.trim() || '未命名预设';
+    try {
+      await api('/api/werewolf/admin/stage-presets', {
+        method: 'POST', headers: H(),
+        body: JSON.stringify({
+          name,
+          settings: {
+            showRole: document.getElementById('pShowRole').checked,
+            showVote: document.getElementById('pShowVote').checked,
+            showTimer: document.getElementById('pShowTimer').checked,
+            footerLive: { show: document.getElementById('pShowLive').checked },
+          },
+        }),
+      });
+      document.getElementById('presetName').value = '';
+      ui.toast('已创建');
+      loadPresets();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  document.getElementById('feishuLogin').onclick = () => {
+    location.href = '/api/auth/feishu/start?role=admin&next=/DB';
+  };
+
+  setInterval(updateTimerNodes, 1000);
+  setInterval(() => {
+    if (!adminToken) return;
+    if (activeTab === 'overview') loadOverview(true);
+    else if (activeTab === 'director') loadDirector(true);
+  }, 20000);
+
+  boot();
+</script>
+</body>
+</html>
+
+
+
+
+
+
+

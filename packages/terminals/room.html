@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>游戏中</title>
+<link rel="stylesheet" href="/assets/player.css?v=20261212a" />
+<link rel="stylesheet" href="/assets/player-card.css?v=20261212a" />
+<link rel="stylesheet" href="/assets/player-review.css?v=20261212a" />
+<style>
+  /* 本页专属规则：结束态只保留胜负与复盘入口 */
+  body.is-ended .status,
+  body.is-ended .flip,
+  body.is-ended .flip-hintline,
+  body.is-ended #actionPanel,
+  body.is-ended #deathPanel,
+  body.is-ended .section-head,
+  body.is-ended .seatgrid { display: none !important; }
+</style>
+</head>
+<body>
+<div class="topbar">
+  <button class="back" id="backBtn">‹</button>
+  <div class="title">游戏中</div>
+  <button class="code" id="codeBtn">—</button>
+</div>
+
+<div class="wrap">
+  <div class="status">
+    <div class="when" id="when">第 0 夜 / 第 0 天</div>
+    <div class="big" id="big">游戏进行中…</div>
+    <div class="alive on" id="alive"><span class="dot"></span><span id="aliveText">你还活着</span></div>
+    <div class="seatline" id="seatline">你的座位：—</div>
+  </div>
+
+  <div class="flip" id="flipCard">
+    <div class="flip-inner" id="flipInner">
+      <div class="face face-back">
+        <div class="stars"></div>
+        <div class="badge"><img src="/assets/brand/mark-512.png" alt="星光狼人杀" /></div>
+        <div class="bn">星光狼人杀<small>WEREWOLF</small></div>
+      </div>
+      <div class="face face-front" hidden>
+        <img class="art" id="roleArt" alt="" style="display:none" />
+        <div class="veil"></div>
+        <div class="rtitle"><div class="cn" id="roleCn">身份</div><div class="en" id="roleEn"></div></div>
+        <div class="rfoot">
+          <div class="brandline">星光狼人杀</div>
+          <div class="pills" id="rolePills"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="flip-hintline" id="flipHint">点击卡牌查看你的身份，再点一次可翻回卡背</div>
+
+  <div id="actionPanel" class="panel" style="display:none">
+    <h3 id="actionTitle">行动</h3>
+    <div class="hint" id="actionHint"></div>
+    <div class="seatpick" id="actionSeats"></div>
+    <div id="actionExtra"></div>
+  </div>
+
+  <div id="deathPanel" class="panel" style="display:none">
+    <h3>昨夜</h3>
+    <div id="deathList"></div>
+  </div>
+
+  <div id="seerPanel" class="panel" style="display:none">
+    <h3>查验记录</h3>
+    <div id="seerList"></div>
+  </div>
+
+  <div class="section-head">
+    <h2>座位一览</h2>
+    <span class="online" id="onlineTag"><span class="dot"></span><span id="onlineText">在线 0/0</span></span>
+  </div>
+  <div class="seatgrid" id="seatGrid"></div>
+
+  <div class="ended" id="endedPanel" style="display:none">
+    <div class="win" id="endedText"></div>
+    <button class="bigbtn" id="reviewBtn">查看复盘</button>
+  </div>
+</div>
+
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script src="/assets/player-review.js?v=20261212a"></script>
+<script>
+  const roomId = pathPart(2) || param('room');
+  const playerToken = param('playerToken') || param('token') || vault.get(roomId, 'player');
+  let s = null;
+  let flipped = false;
+  let autoFlipped = false;
+  let lastPhase = '';
+  let busy = false;
+  let flipAnim = null;
+
+  function paintFace() {
+    document.querySelector('.face-front').hidden = !flipped;
+    document.querySelector('.face-back').hidden = flipped;
+  }
+
+  function setAngle(deg, ms) {
+    const inner = document.getElementById('flipInner');
+    inner.style.transition = ms ? `transform ${ms}ms ease-in-out` : 'none';
+    inner.style.transform = `rotateY(${deg}deg)`;
+  }
+
+  function flipTo(to) {
+    const inner = document.getElementById('flipInner');
+    if (flipAnim) return Promise.resolve();
+    flipAnim = true;
+    const dir = 1; // 每次翻动都朝右转（翻开向右、翻回也向右）
+    return new Promise((resolve) => {
+      setAngle(dir * 90, 190);
+      setTimeout(() => {
+        flipped = to;
+        paintFace();
+        setAngle(-dir * 90, 0);
+        void inner.offsetWidth;
+        setAngle(0, 190);
+        setTimeout(() => { flipAnim = null; resolve(); }, 200);
+      }, 195);
+    });
+  }
+
+  const ROLE_EN = { wolf: 'WEREWOLF', villager: 'VILLAGER', seer: 'SEER', witch: 'WITCH', hunter: 'HUNTER', guard: 'GUARD', idiot: 'IDIOT' };
+
+  if (!playerToken) {
+    location.href = `/player/join?code=${param('code') || ''}`;
+  }
+
+  document.getElementById('backBtn').onclick = () => {
+    if (history.length > 1) location.href = '/';
+    else location.href = '/';
+  };
+
+  async function load() {
+    try {
+      const r = await api(`/api/werewolf/rooms/${roomId}/state?playerToken=${playerToken}`);
+      if (r.role !== 'player') { ui.toast('座位凭据已失效，请重新入座'); return; }
+      s = r.view;
+      render();
+    } catch (e) {
+      ui.toast(e.message);
+    }
+  }
+
+  function render() {
+    const me = s.me;
+    document.getElementById('codeBtn').textContent = `房间 ${s.code}`;
+    {
+      const dayPhase = ['day_announce', 'last_words', 'day_speech', 'day_vote'].includes(s.phase);
+      const n = (dayPhase ? (s.dayNo || 0) : (s.nightNo || 0)) || (s.dayNo || s.nightNo || 0) || 1;
+      document.getElementById('when').textContent = `第 ${n} 天 · ${dayPhase ? '白天' : '夜晚'}`;
+    }
+    document.getElementById('big').textContent = s.phase === 'ended'
+      ? (s.winner === 'wolf' ? '狼人阵营获胜' : '好人阵营获胜')
+      : '游戏进行中…';
+    const aliveBox = document.getElementById('alive');
+    aliveBox.className = `alive ${me.alive ? 'on' : 'off'}`;
+    document.getElementById('aliveText').textContent = me.alive ? '你还活着' : '你已出局';
+    document.getElementById('seatline').textContent = `你的座位：${me.no} 号`;
+
+    const roleReady = Boolean(me.role) && s.phase !== 'waiting';
+    const confirming = s.phase === 'role_confirm' && me.confirmed;
+
+    document.getElementById('flipHint').textContent = confirming && s.phase === 'role_confirm'
+      ? '全部选手确认完毕后进入夜晚阶段'
+      : '点击卡牌查看你的身份，再点一次可翻回卡背';
+
+    // 角色卡面
+    const art = document.getElementById('roleArt');
+    if (roleReady) {
+      art.src = `/assets/brand/roles/avatars/${me.role}.png`;
+      art.style.display = 'block';
+      document.getElementById('roleCn').textContent = me.roleLabel || '身份';
+      document.getElementById('roleEn').textContent = ROLE_EN[me.role] || '';
+      const pills = [];
+      pills.push(`<span class="pill ${me.isWolf ? 'wolf' : ''}">${me.classLabel || ''}阵营</span>`);
+      pills.push(`<span class="pill">${roleAbility(me.role)}</span>`);
+      document.getElementById('rolePills').innerHTML = pills.join('');
+    } else {
+      art.removeAttribute('src');
+      art.style.display = 'none';
+      document.getElementById('roleCn').textContent = '等待发牌';
+      document.getElementById('roleEn').textContent = '';
+      document.getElementById('rolePills').innerHTML = '';
+    }
+
+    // 已确认的人默认亮牌，第一次进入时自动翻开一次
+    if (confirming && !autoFlipped) { flipped = true; autoFlipped = true; }
+    if (!roleReady) { flipped = false; autoFlipped = false; }
+    if (!flipAnim) paintFace();
+
+    renderAction();
+    renderDeaths();
+    renderSeer();
+    renderSeats();
+    renderEnded();
+  }
+
+  function roleAbility(role) {
+    return {
+      wolf: '夜间刀人', villager: '白天发言', seer: '每晚查验', witch: '解药 / 毒药',
+      hunter: '出局开枪', guard: '每晚守护', idiot: '翻牌免死',
+    }[role] || '白天发言';
+  }
+
+  function renderAction() {
+    const card = document.getElementById('actionPanel');
+    const seatsBox = document.getElementById('actionSeats');
+    const extra = document.getElementById('actionExtra');
+    extra.innerHTML = '';
+    seatsBox.innerHTML = '';
+    const others = s.players.filter((p) => p.no !== s.me.no && p.alive);
+
+    const showSeats = (list, pick) => {
+      seatsBox.innerHTML = list.map((p) => `<button data-t="${p.no}">${p.no} 号 · ${esc(p.nickname)}</button>`).join('');
+      seatsBox.querySelectorAll('[data-t]').forEach((b) => { b.onclick = () => pick(Number(b.dataset.t)); });
+    };
+
+    if (!s.me.alive && !s.canShoot) { card.style.display = 'none'; return; }
+    if (s.nightWaiting) { card.style.display = 'none'; return; }
+    if (s.phase === 'day_vote' && s.canVote) {
+      card.style.display = 'block';
+      document.getElementById('actionTitle').textContent = s.pkSeats.length ? 'PK 投票' : '投票';
+      const pool = s.voteCandidates.length ? s.players.filter((p) => s.voteCandidates.includes(p.no) && p.no !== s.me.no && p.alive) : others;
+      document.getElementById('actionHint').textContent = s.myVote ? `已投 ${s.myVote} 号，可改票` : '选择要放逐的人，或弃票';
+      showSeats(pool, (no) => sendVote(no));
+      const abstain = document.createElement('button');
+      abstain.className = 'bigbtn';
+      abstain.style.marginTop = '10px';
+      abstain.textContent = '弃票';
+      abstain.onclick = () => sendVote(null);
+      extra.appendChild(abstain);
+      return;
+    }
+    if (s.phase === 'hunter_shot' && s.canShoot) {
+      card.style.display = 'block';
+      document.getElementById('actionTitle').textContent = '猎人开枪';
+      document.getElementById('actionHint').textContent = '选择带走一人，或放弃开枪';
+      showSeats(others, (no) => sendShot(no));
+      const giveup = document.createElement('button');
+      giveup.className = 'bigbtn';
+      giveup.style.marginTop = '10px';
+      giveup.textContent = '放弃开枪';
+      giveup.onclick = () => sendShot(null);
+      extra.appendChild(giveup);
+      return;
+    }
+    card.style.display = 'none';
+  }
+
+  function renderDeaths() {
+    const panel = document.getElementById('deathPanel');
+    if (!s.lastDeaths || !s.lastDeaths.length) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    document.getElementById('deathList').innerHTML = s.lastDeaths.map((d) =>
+      `<div class="kv"><span>${d.seat} 号</span><span class="v">出局</span></div>`).join('');
+  }
+
+  // 预言家：主持人代验后，结果与狼人端看到的信息同款样式即时回显
+  function renderSeer() {
+    const panel = document.getElementById('seerPanel');
+    const checks = s.seerChecks || [];
+    if (!s.me || s.me.role !== 'seer' || !checks.length) { panel.style.display = 'none'; return; }
+    panel.style.display = 'block';
+    document.getElementById('seerList').innerHTML = checks.slice().reverse().map((c) =>
+      `<div class="kv"><span>第 ${c.night} 夜 · ${c.seat} 号</span><span class="v" style="color:${c.isWolf ? '#FF8FA3' : '#8FE3B0'}">${c.isWolf ? '狼人' : '好人'}</span></div>`).join('');
+  }
+
+  function renderSeats() {
+    const onlineCount = s.players.filter((p) => p.online).length;
+    document.getElementById('onlineText').textContent = `在线 ${onlineCount}/${s.players.length}`;
+    const wolfSeats = new Set();
+    if (s.me.isWolf) {
+      wolfSeats.add(s.me.no);
+      (s.teammates || []).forEach((t) => wolfSeats.add(t.no));
+    }
+    document.getElementById('seatGrid').innerHTML = s.players.map((p) => {
+      const initial = Array.from(p.nickname || '空')[0] || '空';
+      const me = p.no === s.me.no;
+      const wolf = wolfSeats.has(p.no);
+      return `
+        <div class="cell ${me ? 'me' : ''} ${p.alive ? '' : 'dead'}">
+          ${me ? '<span class="me-tag">我</span>' : ''}
+          ${wolf ? '<span class="wolf-tag">狼人</span>' : ''}
+          ${p.alive ? '' : '<span class="dead-tag">死亡</span>'}
+          <div class="avatar">${esc(initial)}<span class="stat ${p.online ? 'on' : 'off'}"></span></div>
+          <div class="nm">${esc(p.nickname || '空座')}</div>
+          <div class="no">${p.no} 号</div>
+          ${p.online ? '' : `<div class="off-line">离线</div>`}
+        </div>`;
+    }).join('');
+  }
+
+  function renderEnded() {
+    const panel = document.getElementById('endedPanel');
+    const ended = s.phase === 'ended';
+    document.body.classList.toggle('is-ended', ended);
+    panel.style.display = ended ? 'block' : 'none';
+    if (!ended) return;
+    document.getElementById('endedText').textContent = s.winner === 'wolf' ? '狼人阵营获胜' : '好人阵营获胜';
+    document.getElementById('reviewBtn').onclick = () => ReviewSheet.open({ roomId, token: playerToken, code: s?.code, myNo: s?.me?.no });
+  }
+
+  document.getElementById('flipCard').onclick = async () => {
+    if (!s || flipAnim || busy) return;
+    if (!s.me.role || s.phase === 'waiting') return;
+    const to = !flipped;
+    if (to && s.phase === 'role_confirm' && !s.me.confirmed && s.isTournament && s.calledSeat !== s.me.no) {
+      ui.toast(`还没叫到你，当前 ${s.calledSeat ?? '—'} 号`);
+      return;
+    }
+    await flipTo(to);
+    if (to && s.phase === 'role_confirm' && !s.me.confirmed && !busy) {
+      busy = true;
+      try {
+        await api(`/api/werewolf/rooms/${roomId}/confirm-role`, { method: 'POST', headers: { 'x-player-token': playerToken } });
+        await load();
+      } catch (e) {
+        ui.toast(e.message);
+      } finally { busy = false; }
+    }
+  };
+
+  document.getElementById('flipInner').addEventListener('transitionend', () => {});
+
+  async function sendVote(target) {
+    try {
+      await api(`/api/werewolf/rooms/${roomId}/vote`, {
+        method: 'POST', headers: { 'x-player-token': playerToken }, body: JSON.stringify({ target }),
+      });
+      ui.toast(target === null ? '已弃票' : `已投 ${target} 号`);
+      load();
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  async function sendShot(target) {
+    try {
+      await api(`/api/werewolf/rooms/${roomId}/hunter-shot`, {
+        method: 'POST', headers: { 'x-player-token': playerToken }, body: JSON.stringify({ target }),
+      });
+      ui.toast(target ? `开枪带走 ${target} 号` : '已放弃开枪');
+      load();
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  let reviewAutoOpened = false;
+  load().then(() => {
+    if (!reviewAutoOpened && param('review') === '1' && s?.phase === 'ended') {
+      reviewAutoOpened = true;
+      ReviewSheet.open({ roomId, token: playerToken, code: s?.code, myNo: s?.me?.no });
+    }
+  });
+  setInterval(() => {
+    load();
+    api(`/api/werewolf/rooms/${roomId}/heartbeat`, { method: 'POST', body: JSON.stringify({ playerToken }) }).catch(() => {});
+  }, 2000);
+</script>
+</body>
+</html>
+

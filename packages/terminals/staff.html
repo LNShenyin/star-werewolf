@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>员工登录</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<style>
+  html, body { min-height: 100%; }
+  .staff-page .wrap { max-width: 1120px; min-height: 100svh; padding: 0 20px; }
+  .staff-page .splash.authlogin { width: 100%; min-height: 100svh; }
+  @media (max-width: 899px) {
+    .staff-page .wrap { padding: 0; }
+  }
+  @media (min-width: 820px) and (max-width: 899px) {
+    .staff-page .wrap { padding: 0 20px; }
+  }
+  .staff-authcard {
+    position: relative; padding: 26px 26px 22px;
+    border-color: rgba(240, 180, 90, 0.18);
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.32);
+  }
+  .staff-authcard::before {
+    content: ""; position: absolute; top: 0; left: 22px; right: 22px; height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(240, 180, 90, 0.55), transparent);
+  }
+  .staff-kicker {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    margin-bottom: 9px; color: var(--accent);
+    font-size: 10px; font-weight: 600; letter-spacing: 3px;
+  }
+  .staff-kicker-dot {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px rgba(240, 180, 90, 0.85);
+  }
+  .staff-authcard h2 { font-size: 22px; letter-spacing: 4px; }
+  .staff-lead { max-width: 330px; margin: 10px auto 0; line-height: 1.7; }
+  .staff-error {
+    margin-top: 14px; padding: 10px 12px; border-radius: 9px;
+    border: 1px solid rgba(255, 107, 107, 0.45);
+    background: rgba(255, 80, 80, 0.08); color: #FF9A9A;
+    font-size: 12px; line-height: 1.6; text-align: left;
+  }
+  .staff-feishu {
+    position: relative; height: 50px; margin-top: 20px; padding: 0 18px;
+    text-align: center; letter-spacing: 2px;
+  }
+  .staff-arrow {
+    position: absolute; right: 18px; top: 50%; transform: translateY(-50%);
+    color: rgba(42, 27, 94, 0.6); font-size: 18px; font-weight: 400;
+  }
+  .staff-authcard .staff-divider { margin: 18px 0 12px; }
+  .staff-pass { position: relative; }
+  .staff-pass .linput { padding-right: 62px; }
+  .staff-pass-toggle {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    padding: 4px 7px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--violet-soft); font-family: var(--font); font-size: 11px; cursor: pointer;
+  }
+  .staff-pass-toggle:hover { color: var(--accent); background: rgba(124, 92, 224, 0.12); }
+  .staff-authcard .lbtn.secondary { height: 48px; margin-top: 14px; }
+  .staff-note {
+    display: flex; flex-direction: column; gap: 3px;
+    margin-top: 18px; padding-top: 14px;
+    border-top: 1px solid rgba(232, 230, 255, 0.1);
+    color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center;
+  }
+  .staff-note a { color: var(--accent); font-size: 11px; text-decoration: none; }
+  .staff-note a:hover { text-decoration: underline; }
+  @media (max-width: 420px) {
+    .staff-authcard { padding: 22px 18px 18px; }
+    .staff-authcard h2 { font-size: 20px; letter-spacing: 3px; }
+    .staff-lead { font-size: 11px; }
+  }
+</style>
+</head>
+<body data-title="员工登录" class="staff-page">
+<div class="wrap">
+  <div class="splash authlogin">
+    <div class="auth-brand">
+      <img class="splash-mark" data-brand-mark src="/assets/brand/mark-512.png" alt="标识" />
+      <h1 class="splash-title" data-brand>星光狼人杀</h1>
+      <div class="splash-sub" data-subtitle>线下活动系统</div>
+    </div>
+
+    <div class="card authcard staff-authcard">
+      <div class="staff-kicker"><span class="staff-kicker-dot"></span>STAFF ACCESS</div>
+      <h2>员工登录</h2>
+      <div class="staff-error" id="staffError" role="alert" aria-live="polite" style="display:none"></div>
+
+      <button class="lbtn staff-feishu" id="staffFeishu" type="button">
+        <span>飞书登录</span><span class="staff-arrow" aria-hidden="true">→</span>
+      </button>
+
+      <div class="staff-divider"><span>或使用已有管理员账号</span></div>
+
+      <div class="lfield">用户名</div>
+      <input class="linput" id="staffUser" placeholder="请输入用户名" autocomplete="username" autofocus />
+      <div class="lfield">密码</div>
+      <div class="staff-pass">
+        <input class="linput" id="staffPass" type="password" placeholder="请输入密码" autocomplete="current-password" />
+        <button class="staff-pass-toggle" id="staffPassToggle" type="button" aria-label="显示密码">显示</button>
+      </div>
+      <button class="lbtn secondary" id="staffLogin" type="button">账号登录</button>
+    </div>
+
+    <div class="splash-foot">
+      <div class="slogan">star-werewolf · 一套内核 · 两种部署 · 四端一致</div>
+      <div class="copyright">© 2026 辽宁神音科技有限公司 · MIT License</div>
+    </div>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+
+  const errorEl = document.getElementById('staffError');
+  const feishuBtn = document.getElementById('staffFeishu');
+  const loginBtn = document.getElementById('staffLogin');
+  const userInput = document.getElementById('staffUser');
+  const passInput = document.getElementById('staffPass');
+  const passToggle = document.getElementById('staffPassToggle');
+  let busy = false;
+
+  function showError(message) {
+    errorEl.textContent = message || '';
+    errorEl.style.display = message ? 'block' : 'none';
+  }
+
+  function setBusy(value) {
+    busy = value;
+    loginBtn.disabled = value;
+    feishuBtn.disabled = value;
+    loginBtn.textContent = value ? '登录中…' : '账号登录';
+  }
+
+  const feishuError = new URLSearchParams(location.search).get('feishuError');
+  if (feishuError) {
+    showError(feishuError);
+  }
+
+  feishuBtn.onclick = () => {
+    location.href = '/api/auth/feishu/start?role=staff&next=/host/create';
+  };
+
+  passToggle.onclick = () => {
+    const shown = passInput.type === 'text';
+    passInput.type = shown ? 'password' : 'text';
+    passToggle.textContent = shown ? '显示' : '隐藏';
+    passToggle.setAttribute('aria-label', shown ? '显示密码' : '隐藏密码');
+  };
+
+  [userInput, passInput].forEach((el) => {
+    el.addEventListener('input', () => showError(''));
+    el.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doLogin();
+    });
+  });
+
+  async function doLogin() {
+    if (busy) return;
+    const username = userInput.value.trim();
+    const password = passInput.value;
+    if (!username || !password) {
+      showError('请填写用户名与密码');
+      (username ? passInput : userInput).focus();
+      return;
+    }
+    showError('');
+    setBusy(true);
+    try {
+      const r = await api('/api/staff-auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username, password }),
+      });
+      localStorage.removeItem('sw:admin');
+      localStorage.removeItem('sw:adminUser');
+      localStorage.setItem('sw:staff', r.staffToken);
+      localStorage.setItem('sw:staffUser', JSON.stringify(r.staff));
+      location.href = '/host/create';
+    } catch (e) {
+      showError(e.message || '登录失败，请稍后重试');
+      passInput.focus();
+      setBusy(false);
+    }
+  }
+
+  loginBtn.onclick = doLogin;
+</script>
+</body>
+</html>
+
+
+
+
+
+
+

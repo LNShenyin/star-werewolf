@@ -1,0 +1,68 @@
+/* 星光狼人杀 · 身份卡（3D 翻牌）组件
+   结构：.flip > .flip-inner > .face.face-back / .face.face-front
+   依赖 player.css 的 tokens。 */
+
+.flip { perspective: 1400px; width: 100%; max-width: 316px; margin: 10px auto 0; }
+.flip-inner {
+  position: relative; width: 100%; aspect-ratio: 2 / 3;
+  transform-style: preserve-3d; -webkit-transform-style: preserve-3d;
+  transform: rotateY(0deg);
+}
+.face[hidden] { display: none !important; }
+.face {
+  position: absolute; inset: 0; border-radius: 16px;
+  backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  border: 1px solid rgba(226, 190, 122, .55);
+  box-shadow: 0 18px 40px rgba(6, 2, 20, .55), inset 0 0 40px rgba(120, 84, 220, .25);
+}
+.face-back {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding-bottom: 54px;
+  background:
+    radial-gradient(80% 55% at 50% 42%, rgba(120, 84, 230, .38), transparent 70%),
+    linear-gradient(160deg, #2E1866 0%, #1D0F49 55%, #150A35 100%);
+}
+.face-back .stars {
+  position: absolute; inset: 0; background-image:
+    radial-gradient(1.6px 1.6px at 18% 22%, rgba(255, 236, 190, .85), transparent),
+    radial-gradient(1.4px 1.4px at 76% 30%, rgba(220, 210, 255, .7), transparent),
+    radial-gradient(1.8px 1.8px at 62% 74%, rgba(255, 236, 190, .6), transparent),
+    radial-gradient(1.2px 1.2px at 30% 82%, rgba(210, 200, 255, .55), transparent),
+    radial-gradient(1.4px 1.4px at 88% 62%, rgba(255, 236, 190, .5), transparent);
+}
+.face-back .badge {
+  width: 128px; height: 128px; border-radius: 50%; overflow: hidden;
+  box-shadow: 0 0 26px rgba(240, 180, 90, .28);
+  background: transparent;
+}
+.face-back .badge img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.13); }
+.face-back .bn { font-size: 12px; letter-spacing: 4px; color: #D8C9A0; text-align: center; }
+.face-back .bn small { display: block; margin-top: 4px; font-size: 10px; letter-spacing: 2px; color: #8E7FC0; }
+
+.face-front { background: #1A0E3C; border: 0; }
+.face-front::after {
+  content: ''; position: absolute; inset: 0; border-radius: 16px;
+  border: 1px solid rgba(226, 190, 122, .62); pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgba(12, 5, 30, .4);
+}
+.face-front .veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(12, 5, 30, .6) 0%, rgba(12, 5, 30, 0) 34%, rgba(12, 5, 30, .1) 60%, rgba(12, 5, 30, .92) 100%);
+}
+.face-front img.art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; border-radius: 15px; }
+.face-front .rtitle { position: absolute; top: 16px; left: 0; right: 0; text-align: center; }
+.face-front .rtitle .cn { font-size: 30px; font-weight: 800; letter-spacing: 8px; color: #FFF3D9; text-shadow: 0 2px 12px rgba(0, 0, 0, .7); }
+.face-front .rtitle .en { margin-top: 4px; font-size: 12px; font-weight: 700; letter-spacing: 4px; color: #EBD69E; text-shadow: 0 1px 6px rgba(0, 0, 0, .6); }
+.face-front .rfoot { position: absolute; left: 0; right: 0; bottom: 0; padding: 10px 12px 12px; text-align: center; }
+.face-front .rfoot .brandline { font-size: 11px; letter-spacing: 2px; color: #E7D4A8; }
+.face-front .rfoot .pills { display: flex; justify-content: center; gap: 8px; margin-top: 8px; }
+.face-front .rfoot .pill { font-size: 11px; padding: 3px 10px; border-radius: 999px; border: 1px solid rgba(226, 190, 122, .5); color: #F2D9A6; }
+.face-front .rfoot .pill.wolf { border-color: rgba(244, 120, 120, .6); color: #FFBFBF; }
+
+.flip-hintline { text-align: center; margin: 14px 0 2px; font-size: 12.5px; color: #9E93C6; }
+
+/* ===== 全站隐形滚动条（保留滚动能力，仅隐藏视觉） ===== */
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-thumb, *::-webkit-scrollbar-corner { background: transparent !important; }

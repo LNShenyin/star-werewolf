@@ -1,0 +1,51 @@
+/* 星光狼人杀 · 玩家端复盘弹层组件样式
+   依赖 player.css 的 tokens 与 .sheet / .topbar 外壳。 */
+
+.rhero { text-align: center; padding: 6px 0 18px; }
+.rhero .rw { font-size: 21px; font-weight: 700; color: var(--gold); letter-spacing: 2px; }
+.rhero .rm { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+
+.rsec { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+.rsec h4 { margin: 0 0 12px; font-size: 13px; font-weight: 600; color: #CFC2FF; letter-spacing: 1px; }
+
+.rrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; color: #E7DEFF; padding: 7px 0; border-top: 1px solid rgba(140, 110, 255, .12); }
+.rsec .rrow:first-of-type { border-top: 0; padding-top: 0; }
+.rrow .g { color: var(--muted); }
+.rrow .hi { color: var(--gold); }
+
+.rtag { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 8px; border: 1px solid rgba(240, 180, 90, .5); color: #FFE0AE; }
+.rtag.wolf { border-color: rgba(240, 110, 110, .55); color: #FFB3B3; }
+.rtag.mute { border-color: rgba(140, 110, 255, .35); color: #B8AEE0; }
+
+.rchips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.rchip { font-size: 11.5px; padding: 3px 8px; border-radius: 8px; border: 1px solid rgba(140, 110, 255, .3); color: #B8AEE0; }
+.rchip.on { border-color: rgba(240, 180, 90, .55); color: #FFE0AE; background: rgba(240, 180, 90, .1); }
+
+.rgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px 8px; }
+.rcell { text-align: center; padding: 9px 4px; border-radius: 12px; background: rgba(28, 14, 64, .62); border: 1px solid rgba(140, 110, 255, .18); }
+.rcell .no { font-size: 13px; font-weight: 700; }
+.rcell .nk { margin-top: 2px; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rcell .rl { margin-top: 5px; font-size: 11px; color: #CFC2FF; }
+.rcell.dead { opacity: .55; }
+.rcell.dead .no, .rcell.dead .nk, .rcell.dead .rl { color: #6E6390; }
+.rcell.me { border-color: rgba(240, 180, 90, .7); box-shadow: 0 0 0 1px rgba(240, 180, 90, .18); }
+.rcell.me .no { color: var(--gold); }
+
+.rday { border-top: 1px solid rgba(140, 110, 255, .14); padding: 9px 0; }
+.rsec .rday:first-of-type { border-top: 0; padding-top: 0; }
+.rday .dhead { display: flex; align-items: center; gap: 8px; font-size: 13px; color: #E7DEFF; cursor: pointer; }
+.rday .dhead .cnt { margin-left: auto; font-size: 11.5px; color: var(--muted); }
+.rday .dhead .arw { color: var(--muted); font-size: 11px; }
+.rday .dbody { display: none; margin-top: 8px; font-size: 12px; line-height: 1.75; color: #B4A9DC; }
+.rday.open .dbody { display: block; }
+.rday .dbody .ln { padding: 2px 0; }
+.rday .dbody .ph { color: #8A7EB6; }
+
+.rhint { font-size: 12.5px; color: var(--muted); line-height: 1.7; }
+
+/* ===== 全站隐形滚动条（保留滚动能力，仅隐藏视觉） ===== */
+html, body { scrollbar-width: none; -ms-overflow-style: none; }
+html::-webkit-scrollbar, body::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+* { scrollbar-width: none; }
+*::-webkit-scrollbar { width: 0 !important; height: 0 !important; display: none !important; }
+*::-webkit-scrollbar-track, *::-webkit-scrollbar-thumb, *::-webkit-scrollbar-corner { background: transparent !important; }

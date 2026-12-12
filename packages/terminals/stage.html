@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>直播贴片</title>
+<style>
+  html, body { margin: 0; padding: 0; background: transparent !important; overflow: hidden; }
+  .stage-root {
+    color: #E8E6FF;
+    -webkit-font-smoothing: antialiased;
+    --side-count: 6;
+    --top-bar-height: 48px;
+    --top-bar-font-size: 20px;
+    background: transparent;
+    width: 100vw; height: 100vh;
+    font-family: -apple-system, BlinkMacSystemFont, "Helvetica Neue", "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    position: fixed; inset: 0;
+    overflow: hidden;
+  }
+  .stage-root .starfield {
+    position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(2px 2px at 20% 30%, rgba(255,255,255,.6), transparent),
+      radial-gradient(1px 1px at 60% 70%, rgba(255,255,255,.4), transparent),
+      radial-gradient(1.5px 1.5px at 80% 20%, rgba(255,255,255,.5), transparent),
+      radial-gradient(1px 1px at 40% 80%, rgba(255,255,255,.3), transparent);
+  }
+  .stage-top-bar {
+    z-index: 10; box-sizing: border-box; pointer-events: none;
+    display: flex; align-items: center; justify-content: space-between;
+    height: var(--top-bar-height);
+    padding: 0 20px; position: absolute; top: 8px; left: 0; right: 0;
+  }
+  .stage-top-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .stage-timer {
+    font-size: calc(var(--top-bar-font-size) * 1.25); font-weight: 700; color: #F0B45A;
+    letter-spacing: .06em; text-shadow: 0 2px 10px rgba(0,0,0,.7), 0 0 16px rgba(240,180,90,.35);
+    font-variant-numeric: tabular-nums; white-space: nowrap;
+  }
+  .stage-top-logo {
+    background: rgba(42,27,94,.9); border: 1.5px solid #F0B45A; border-radius: 50%;
+    flex-shrink: 0; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center;
+    overflow: hidden; box-shadow: 0 0 10px rgba(240,180,90,.4);
+  }
+  .stage-top-logo img { width: 75%; height: 75%; object-fit: contain; }
+  .stage-top-status { display: flex; align-items: baseline; gap: 10px; text-align: left; min-width: 0; }
+  .stage-status-main {
+    font-size: var(--top-bar-font-size); font-weight: 700; color: #E8E6FF;
+    text-shadow: 0 2px 8px rgba(0,0,0,.6); white-space: nowrap; letter-spacing: .02em;
+  }
+  .stage-status-sub {
+    font-size: calc(var(--top-bar-font-size) * .75); font-weight: 500;
+    color: rgba(232,230,255,.75); text-shadow: 0 1px 4px rgba(0,0,0,.5); white-space: nowrap;
+  }
+  .stage-winner-text { font-size: calc(var(--top-bar-font-size) * .85); font-weight: 700; text-shadow: 0 2px 8px rgba(0,0,0,.5); }
+  .stage-winner-wolf { color: #C0392B; text-shadow: 0 0 12px rgba(192,57,43,.6); }
+  .stage-winner-good { color: #2ECC71; text-shadow: 0 0 12px rgba(46,204,113,.6); }
+
+  .stage-scene {
+    box-sizing: border-box; display: flex; align-items: stretch; justify-content: space-between;
+    gap: 0; width: 100vw; height: 100vh; position: absolute; top: 0; left: 0;
+  }
+  .stage-side {
+    box-sizing: border-box; display: flex; flex-direction: column; flex: none;
+    justify-content: space-between; align-items: center; height: 100%;
+    padding: 54px 16px 8px;
+  }
+  .stage-side-left { align-items: flex-start; }
+  .stage-side-right { align-items: flex-end; }
+  .stage-center-area { flex: 1; height: 100%; pointer-events: none; }
+
+  .seat-card {
+    display: flex; flex-direction: column; flex-shrink: 0; align-items: center;
+    position: relative; gap: 1px; width: var(--avatar-size);
+  }
+  .seat-card-left { align-items: flex-start; }
+  .seat-card-right { align-items: flex-end; }
+  .avatar-wrapper {
+    position: relative; width: var(--avatar-size); height: var(--avatar-size);
+    perspective: 1000px; flex-shrink: 0;
+  }
+  .avatar-flip {
+    position: relative; width: 100%; height: 100%; transform-style: preserve-3d;
+    transition: transform .9s cubic-bezier(.3,.8,.3,1);
+  }
+  .avatar-flip.flipped { transform: rotateY(180deg); }
+  .avatar-face {
+    position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+  }
+  .avatar-face-back { transform: rotateY(180deg); }
+  .avatar-flip.flip-in { animation: stageFlipIn .9s cubic-bezier(.3,.8,.3,1) both; }
+  .avatar-flip.flip-out { animation: stageFlipOut .9s cubic-bezier(.3,.8,.3,1) both; }
+  @keyframes stageFlipIn { from { transform: rotateY(0) } to { transform: rotateY(180deg) } }
+  @keyframes stageFlipOut { from { transform: rotateY(180deg) } to { transform: rotateY(360deg) } }
+  .avatar-placeholder {
+    box-sizing: border-box; width: 100%; height: 100%; border-radius: 50%;
+    background: radial-gradient(circle at 30% 30%, #3D2B7A, #1A0F3D);
+    border: 2px solid #F0B45A; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 8px rgba(240,180,90,.2);
+  }
+  .avatar-placeholder-num {
+    font-size: calc(var(--avatar-size) * .3); font-weight: 700; color: #E8E6FF;
+    text-shadow: 0 2px 4px rgba(0,0,0,.3); line-height: 1;
+  }
+  .avatar-default-custom {
+    box-sizing: border-box; width: 100%; height: 100%; border-radius: 50%;
+    border: 2px solid #F0B45A; overflow: hidden; background: #1A0F3D;
+    box-shadow: 0 0 8px rgba(240,180,90,.2);
+  }
+  .avatar-default-custom img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+  .seat-no-badge {
+    position: absolute; top: -3%; right: -3%; width: 25%; height: 25%; border-radius: 50%;
+    background: #F0B45A; color: #2A1B5E; font-size: calc(var(--avatar-size) * .13); font-weight: 700;
+    display: flex; align-items: center; justify-content: center; line-height: 1;
+    box-shadow: 0 2px 6px rgba(0,0,0,.3); z-index: 2;
+  }
+  .seat-nickname {
+    width: 100%; max-width: 100%; font-size: 14px; font-weight: 500; color: #E8E6FF;
+    text-shadow: 0 1px 4px rgba(0,0,0,.6); overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; line-height: 1.1; text-align: center; margin: 0;
+  }
+  .seat-nickname-empty { color: rgba(232,230,255,.3); }
+  .role-bubble {
+    position: absolute; top: -4px; left: -4px; z-index: 10; white-space: nowrap;
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 18px; box-sizing: border-box; padding: 0 8px; line-height: 18px;
+    background: rgba(240,180,90,.95); color: #2A1B5E; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    box-shadow: 0 2px 6px rgba(0,0,0,.3); pointer-events: none;
+  }
+  .role-bubble-mask { font-size: 13px; height: 20px; line-height: 20px; padding: 0 9px; min-width: 12px; text-align: center; }
+  .avatar-dead { filter: grayscale(1); opacity: .6; }
+  .dead-badge {
+    position: absolute; bottom: 8%; left: 50%; transform: translateX(-50%); z-index: 3;
+    background: rgba(192,57,43,.92); color: #fff; border-radius: 4px; padding: 2px 6px;
+    font-size: calc(var(--avatar-size) * .09); font-weight: 700; letter-spacing: .05em;
+    white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,.4);
+  }
+  .stage-footer {
+    position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); z-index: 10;
+    display: flex; align-items: center; gap: .5em; font-size: 12px; line-height: 1;
+    color: rgba(232,230,255,.4); white-space: nowrap;
+  }
+  .stage-footer-dot {
+    width: .667em; height: .667em; border-radius: 50%; background: #2ECC71; flex-shrink: 0;
+    box-shadow: 0 0 .5em rgba(46,204,113,.6); animation: stagePulse 2s ease-in-out infinite;
+  }
+  @keyframes stagePulse { 0%,100% { opacity: 1 } 50% { opacity: .4 } }
+  @keyframes stageLogoPulse {
+    0%,100% { box-shadow: 0 0 8px rgba(240,180,90,.3) }
+    50% { box-shadow: 0 0 18px rgba(240,180,90,.7) }
+  }
+  .pulse-glow { animation: stageLogoPulse 2s ease-in-out infinite; }
+  .vote-panel {
+    position: absolute; top: 92px; left: 50%; transform: translateX(-50%); z-index: 20;
+    min-width: 260px; max-width: 680px; box-sizing: border-box;
+    background: rgba(20,12,46,.72); border: 1px solid rgba(240,180,90,.45);
+    border-radius: 14px; padding: 14px 20px 16px;
+    backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 10px 32px rgba(0,0,0,.45);
+    opacity: 0; transition: opacity .6s ease; pointer-events: none;
+  }
+  .vote-panel.show { opacity: 1; }
+  .vote-title {
+    font-size: 13px; font-weight: 600; letter-spacing: .18em; color: rgba(240,180,90,.95);
+    text-align: center; margin-bottom: 8px;
+  }
+  .vote-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+  .vote-row { font-size: 13px; color: rgba(232,230,255,.85); white-space: nowrap; }
+  .vote-row .vote-to { color: #F0B45A; font-weight: 600; }
+  .vote-row .vote-to.abstain { color: rgba(232,230,255,.55); font-weight: 500; }
+  .vote-result {
+    margin-top: 10px; padding-top: 9px; border-top: 1px solid rgba(232,230,255,.12);
+    text-align: center; font-size: 15px; font-weight: 700; color: #E8E6FF;
+  }
+  .stage-loading, .stage-error {
+    position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    color: rgba(232,230,255,.7); font-size: 20px; text-align: center;
+    text-shadow: 0 2px 8px rgba(0,0,0,.5);
+  }
+  @media (max-aspect-ratio: 1) {
+    .stage-root { --side-count: 6; }
+    .stage-scene { flex-direction: column; gap: 0; padding: 6px 0 12px; top: 56px; height: calc(100vh - 56px); }
+    .stage-side { flex-flow: row; flex: none; justify-content: space-around; width: 100%; height: auto; margin: 0 !important; padding: 0 2vw !important; flex-wrap: wrap; gap: 2px 6px; }
+    .stage-side-left, .stage-side-right { align-items: center; }
+    .seat-card { align-items: center !important; }
+    .seat-nickname { text-align: center !important; }
+    .stage-center-area { flex: 1; min-height: 0; }
+    .stage-top-bar { position: relative; height: 56px; padding: 8px 16px; top: 0; }
+    .stage-timer { font-size: 22px; }
+    .vote-panel { top: 66px; max-width: 88vw; }
+  }
+</style>
+</head>
+<body>
+<div class="stage-root" id="stageRoot">
+  <div class="starfield"></div>
+  <div class="stage-top-bar">
+    <div class="stage-top-left">
+      <div class="stage-top-status">
+        <span class="stage-status-main" id="statusMain">连接中</span>
+        <span class="stage-status-sub" id="statusSub"></span>
+        <span class="stage-winner-text" id="winnerText" style="display:none"></span>
+      </div>
+    </div>
+    <div class="stage-timer" id="timerText"></div>
+  </div>
+  <div class="vote-panel" id="votePanel">
+    <div class="vote-title" id="voteTitle">投票结果</div>
+    <div class="vote-list" id="voteList"></div>
+    <div class="vote-result" id="voteResult"></div>
+  </div>
+  <div class="stage-scene">
+    <div class="stage-side stage-side-left" id="sideLeft"></div>
+    <div class="stage-center-area"></div>
+    <div class="stage-side stage-side-right" id="sideRight"></div>
+  </div>
+  <div class="stage-footer" id="footerLive">
+    <span class="stage-footer-dot"></span>直播中
+  </div>
+  <div class="stage-loading" id="loading">连接中...</div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  const roomId = pathPart(1) || param('room');
+  const AVATAR = 120;
+  let cur = null;
+  let prevPhase = null;
+  let deadline = 0;
+  let voteTimer = 0;
+  let shownVoteKey = '';
+
+  applyTheme();
+
+  function phaseText(s) {
+    const p = s.phase || '';
+    const day = s.dayNo || 1;
+    if (p === 'waiting') return { main: '等待中', sub: '等待玩家加入' };
+    if (p === 'role_confirm') return { main: '抽取身份中', sub: '请玩家查看身份' };
+    if (p === 'ended') return { main: '游戏结束', sub: '' };
+    if (p.startsWith('night_')) return { main: `第 ${day} 夜`, sub: '夜晚行动' };
+    if (p === 'last_words') return { main: `第 ${day} 天`, sub: '遗言环节' };
+    if (p === 'day_vote') return { main: `第 ${day} 天`, sub: '放逐投票' };
+    if (p === 'hunter_shot') return { main: `第 ${day} 天`, sub: '猎人开枪' };
+    if (p === 'day_announce') return { main: `第 ${day} 天`, sub: '天亮宣布' };
+    if (p.startsWith('day_')) return { main: `第 ${day} 天`, sub: '白天发言' };
+    return { main: '游戏进行中', sub: '' };
+  }
+
+  const seatFaceState = {};
+
+  function seatCard(seat, no, side, settings, phase) {
+    const st = settings || {};
+    const avatar = (st.customAvatars && st.customAvatars[String(no)]) || (seat && seat.avatarUrl) ||
+      (st.defaultAvatar && st.defaultAvatar.customUrl) || '';
+    const nick = (st.customNicknames && st.customNicknames[String(no)]) || (seat && seat.nickname) || '—';
+    const dead = !(seat && seat.alive !== false);
+    const showRole = st.showRole !== false;
+    const claimed = Boolean(seat && seat.claimed);
+    const revealed = Boolean(claimed && seat && seat.confirmed);
+    const roleLabel = revealed
+      ? (showRole ? ((seat && seat.roleLabel) || '？') : '？')
+      : '';
+    const bubbleClass = showRole ? 'role-bubble' : 'role-bubble role-bubble-mask';
+
+    // 抽取并确认身份后翻到角色头像；进入下一阶段后，有选手头像的座位再翻回选手头像。
+    const roleFace = Boolean(showRole && revealed && seat && seat.role &&
+      (phase === 'role_confirm' || !avatar));
+    const prevFace = seatFaceState[no];
+    const animClass = prevFace !== undefined && prevFace !== roleFace
+      ? (roleFace ? 'flip-in' : 'flip-out')
+      : '';
+    seatFaceState[no] = roleFace;
+
+    const front = avatar
+      ? `<div class="avatar-default-custom"><img src="${esc(avatar)}" alt="${esc(nick)}" /></div>`
+      : `<div class="avatar-placeholder"><span class="avatar-placeholder-num">${no}</span></div>`;
+    const back = seat && seat.role
+      ? `<div class="avatar-default-custom"><img src="/assets/brand/roles/avatars/${esc(seat.role)}.png" alt="${esc(roleLabel || '身份')}" /></div>`
+      : `<div class="avatar-placeholder"><span class="avatar-placeholder-num">？</span></div>`;
+
+    return `
+      <div class="seat-card seat-card-${side}">
+        <div class="avatar-wrapper">
+          <div class="avatar-flip ${roleFace ? 'flipped' : ''} ${animClass} ${dead ? 'avatar-dead' : ''}">
+            <div class="avatar-face">${front}</div>
+            <div class="avatar-face avatar-face-back">${back}</div>
+          </div>
+          <div class="seat-no-badge">${no}</div>
+          ${roleLabel ? `<div class="${bubbleClass}">${esc(roleLabel)}</div>` : ''}
+          ${dead && seat ? '<div class="dead-badge">已出局</div>' : ''}
+        </div>
+        <div class="seat-nickname ${seat ? '' : 'seat-nickname-empty'}">${esc(nick)}</div>
+      </div>`;
+  }
+
+  function tickTimer() {
+    const el = document.getElementById('timerText');
+    if (!el) return;
+    const settings = (cur && cur.settings) || {};
+    if (!cur || settings.showTimer === false || !deadline || Date.now() >= deadline) {
+      el.textContent = '';
+      return;
+    }
+    const left = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
+    const m = Math.floor(left / 60);
+    const sec = left % 60;
+    el.textContent = `${m}:${String(sec).padStart(2, '0')}`;
+  }
+
+  function showVotePanel(lv) {
+    const panel = document.getElementById('votePanel');
+    if (!panel || !lv) return;
+    const ballots = lv.ballots || [];
+    document.getElementById('voteTitle').textContent = `第 ${lv.round || 1} 轮投票结果`;
+    document.getElementById('voteList').innerHTML = ballots.map((b) => `
+      <span class="vote-row">${b.seat} 号 <span style="color:rgba(232,230,255,.4)">→</span>
+        <span class="vote-to ${b.target == null ? 'abstain' : ''}">${b.target == null ? '弃票' : `${b.target} 号`}</span></span>`).join('');
+    let outcome = '全部弃票';
+    if (ballots.some((b) => b.target != null)) {
+      if (lv.eliminated) outcome = `${lv.eliminated} 号被放逐`;
+      else if (lv.needsPk) outcome = '平票，进入 PK';
+      else if (lv.tie) outcome = '平票';
+      else outcome = '无人出局';
+    }
+    document.getElementById('voteResult').textContent = outcome;
+    panel.classList.add('show');
+  }
+
+  function hideVotePanel(delay) {
+    clearTimeout(voteTimer);
+    voteTimer = setTimeout(() => document.getElementById('votePanel').classList.remove('show'), delay);
+  }
+
+  function render() {
+    if (!cur) return;
+    const s = cur;
+    const settings = s.settings || {};
+    const seats = s.seats || [];
+    const total = seats.length;
+    const half = Math.ceil(total / 2);
+    const map = {};
+    seats.forEach((x) => { map[x.no] = x; });
+
+    const left = [];
+    const right = [];
+    for (let i = 1; i <= total; i += 1) {
+      const card = seatCard(map[i] || null, i, i <= half ? 'left' : 'right', settings, s.phase);
+      (i <= half ? left : right).push(card);
+    }
+    document.getElementById('sideLeft').innerHTML = left.join('');
+    document.getElementById('sideRight').innerHTML = right.join('');
+
+    const text = phaseText(s);
+    document.getElementById('statusMain').textContent = text.main;
+    document.getElementById('statusSub').textContent = text.sub || '';
+    deadline = settings.showTimer === false ? 0 : (s.speechDeadline || 0);
+    tickTimer();
+
+    const win = document.getElementById('winnerText');
+    if (s.phase === 'ended' && s.winner) {
+      win.style.display = '';
+      win.textContent = s.winner === 'wolf' ? '狼人胜利' : '好人胜利';
+      win.className = 'stage-winner-text ' + (s.winner === 'wolf' ? 'stage-winner-wolf' : 'stage-winner-good');
+    } else {
+      win.style.display = 'none';
+    }
+
+    document.getElementById('footerLive').style.display = settings.footerLive && settings.footerLive.show === false ? 'none' : '';
+    if (s.lastVote) {
+      const key = [s.lastVote.round, (s.lastVote.ballots || []).length, s.lastVote.eliminated].join(':');
+      if (s.phase === 'day_vote' && key !== shownVoteKey) {
+        shownVoteKey = key;
+        showVotePanel(s.lastVote);
+      } else if (prevPhase === 'day_vote' && s.phase !== 'day_vote') {
+        if (key !== shownVoteKey) {
+          shownVoteKey = key;
+          showVotePanel(s.lastVote);
+        }
+        hideVotePanel(5000);
+      }
+    }
+    prevPhase = s.phase;
+    document.getElementById('loading').style.display = 'none';
+  }
+
+  async function load() {
+    try {
+      const r = await api(`/api/werewolf/rooms/${roomId}/state`);
+      cur = r.stage;
+      fitSize();
+      render();
+    } catch (e) {
+      document.getElementById('loading').textContent = e.message;
+    }
+  }
+
+  function fitSize() {
+    const total = (cur && cur.seats && cur.seats.length) || 12;
+    const half = Math.ceil(total / 2);
+    let size;
+    if (window.matchMedia('(max-aspect-ratio: 1)').matches) {
+      size = Math.floor((window.innerWidth - 32) / half - 8);
+    } else {
+      size = Math.floor((window.innerHeight - 70) / half - 20);
+    }
+    size = Math.max(44, Math.min(148, size));
+    document.getElementById('stageRoot').style.setProperty('--avatar-size', size + 'px');
+  }
+
+  window.addEventListener('resize', fitSize);
+  fitSize();
+  load();
+  setInterval(load, 2000);
+  setInterval(tickTimer, 500);
+</script>
+</body>
+</html>

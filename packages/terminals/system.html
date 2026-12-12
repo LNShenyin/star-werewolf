@@ -1,0 +1,911 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#120A33" />
+<title>系统管理</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<style>
+  .sys-wrap { max-width: 1180px; margin: 0 auto; padding: 24px 20px 96px; }
+  .sys-gate { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 28px 18px; box-sizing: border-box; }
+  .sys-login { width: 100%; max-width: 390px; }
+  .sys-login .splash-mark { width: 74px; height: 74px; }
+  .sys-login h2 { margin: 16px 0 6px; font-size: 22px; letter-spacing: 3px; }
+  .sys-login p { margin: 0 0 18px; color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .sys-login .sys-field { margin-top: 12px; }
+  .sys-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 18px; flex-wrap: wrap; margin: 20px 0 18px; }
+  .sys-hero h1 { margin: 0 0 4px; font-size: clamp(28px, 5vw, 42px); letter-spacing: 5px; font-family: var(--font-display); }
+  .sys-stats { display: flex; gap: 8px; flex-wrap: wrap; }
+  .sys-stat { min-width: 92px; padding: 9px 13px; border: 1px solid var(--line-soft); border-radius: 11px; background: rgba(255,255,255,.045); }
+  .sys-stat span { display: block; color: var(--muted); font-size: 10px; letter-spacing: 1px; }
+  .sys-stat b { display: block; margin-top: 2px; color: var(--accent); font-size: 20px; }
+  .sys-panel { display: none; }
+  .sys-panel.on { display: block; }
+  .sys-card { padding: 18px; margin-bottom: 14px; }
+  .sys-card h3 { margin: 0 0 4px; font-size: 16px; letter-spacing: 2px; }
+  .sys-card h3 span { color: var(--muted); font-size: 11px; font-weight: 400; letter-spacing: 1px; margin-left: 8px; }
+  .sys-card .sys-note { margin: 0 0 14px; color: var(--muted); font-size: 11px; line-height: 1.8; }
+  .sys-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(260px, .75fr); gap: 14px; align-items: start; }
+  .sys-grid-1 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  .sys-field { display: flex; flex-direction: column; gap: 5px; color: var(--muted); font-size: 11px; }
+  .sys-field input, .sys-field select, .sys-field textarea {
+    width: 100%; box-sizing: border-box; color: var(--text); font-family: var(--font); font-size: 13px;
+    background: rgba(0,0,0,.24); border: 1px solid rgba(124,92,224,.42); border-radius: 9px; padding: 9px 10px;
+  }
+  .sys-field input:focus, .sys-field select:focus, .sys-field textarea:focus { outline: none; border-color: var(--accent); }
+  .sys-field input[type="color"] { height: 38px; padding: 3px; cursor: pointer; }
+  .sys-field textarea { min-height: 64px; resize: vertical; }
+  .sys-field-wide { grid-column: 1 / -1; }
+  .sys-static {
+    width: 100%; box-sizing: border-box; color: rgba(232,230,255,.62); font-family: var(--font); font-size: 13px;
+    background: rgba(0,0,0,.12); border: 1px dashed rgba(124,92,224,.26); border-radius: 9px; padding: 9px 10px;
+    user-select: text; cursor: default;
+  }
+  .sys-lock { color: rgba(240,180,90,.72); font-size: 10px; letter-spacing: 1px; margin-left: 6px; }
+  .sys-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .sys-file { font-size: 11px; color: var(--muted); }
+  .sys-img-preview { width: 100%; height: 92px; object-fit: contain; border: 1px dashed rgba(232,230,255,.18); border-radius: 9px; background: rgba(0,0,0,.2); }
+  .sys-preview { padding: 22px 18px; border: 1px solid rgba(240,180,90,.38); border-radius: 14px; background: radial-gradient(circle at 50% 0, rgba(124,92,224,.25), rgba(18,10,51,.8)); text-align: center; }
+  .sys-preview img { width: 66px; height: 66px; object-fit: contain; filter: drop-shadow(0 0 12px rgba(240,180,90,.35)); }
+  .sys-preview h4 { margin: 10px 0 4px; font-size: 20px; letter-spacing: 3px; }
+  .sys-preview small { display: block; color: var(--muted); font-size: 10px; letter-spacing: 2px; }
+  .sys-preview .chip { margin-top: 8px; }
+  .sys-preview .cf { display: flex; justify-content: center; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 10px; color: var(--muted); }
+  .sys-preview .cf b { color: var(--violet-soft); }
+  .sys-preview .foot { margin-top: 16px; padding-top: 10px; border-top: 1px solid rgba(232,230,255,.12); color: var(--muted); font-size: 10px; line-height: 1.7; }
+  .sys-table-wrap { overflow-x: auto; }
+  .sys-table { width: 100%; border-collapse: collapse; min-width: 780px; font-size: 12px; }
+  .sys-table th { text-align: left; color: var(--muted); font-weight: 400; padding: 8px 6px; border-bottom: 1px solid rgba(232,230,255,.14); white-space: nowrap; }
+  .sys-table td { padding: 9px 6px; border-bottom: 1px solid rgba(232,230,255,.07); vertical-align: middle; }
+  .sys-table tr:hover td { background: rgba(124,92,224,.07); }
+  .sys-table .btn { margin: 2px 2px 2px 0; }
+  .sys-role-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
+  .sys-role { padding: 11px; border: 1px solid var(--line-soft); border-radius: 12px; background: rgba(255,255,255,.035); }
+  .sys-role img { width: 100%; height: 120px; object-fit: contain; border-radius: 8px; background: rgba(0,0,0,.22); }
+  .sys-role .role-name { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; margin: 8px 0 7px; font-size: 12px; }
+  .sys-role .role-name span { color: var(--muted); font-size: 10px; }
+  .sys-entry-box { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .sys-entry-box input { flex: 1 1 320px; width: auto; color: var(--text); background: rgba(0,0,0,.3); border: 1px solid rgba(124,92,224,.42); border-radius: 9px; padding: 9px 10px; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+  .sys-error { margin-top: 10px; color: #FF8C7A; font-size: 12px; line-height: 1.7; }
+  .sys-ok { margin-top: 10px; color: #8FE1B0; font-size: 12px; line-height: 1.7; }
+  .sys-login-actions { display: flex; gap: 8px; margin-top: 14px; }
+  @media (max-width: 880px) {
+    .sys-grid { grid-template-columns: 1fr; }
+    .sys-grid-1 { grid-template-columns: 1fr; }
+    .sys-hero { align-items: flex-start; }
+  }
+    .tab.locked{opacity:.42;cursor:not-allowed}
+    .sys-gate-lock{margin:20px 0 18px;padding:12px 16px;border-radius:12px;border:1px solid rgba(255,120,120,.45);background:rgba(120,24,40,.35);color:#ffd9d9;font-size:13px}
+  </style>
+</head>
+<body data-title="系统管理">
+
+<div class="sys-wrap">
+  <div class="admin-head" id="sysHead" style="display:none">
+    <img data-brand-mark src="/assets/brand/mark-512.png" alt="标识" style="width:38px;height:38px;border-radius:50%;object-fit:contain;filter:drop-shadow(0 0 8px rgba(124,92,224,0.45))" />
+    <div>
+      <div class="name"><span data-brand>星光狼人杀</span><span class="gold" style="font-size:14px;margin-left:8px;letter-spacing:1px">系统管理</span></div>
+    </div>
+    <div style="flex:1"></div>
+    <a class="btn sm ghost" href="/DB">数据中心</a>
+    <div class="staffbar" id="sysAccount" style="display:none">
+      <span id="sysAvatarSlot"><span class="staffavatar fallback">管</span></span>
+      <span class="staffname" id="sysName">超级管理员</span>
+      <button class="btn sm ghost stafflogout" id="logout" type="button">退出登录</button>
+    </div>
+  </div>
+
+  <div id="gate" class="sys-gate" style="display:none">
+    <div class="card sys-login" style="text-align:center">
+      <img class="splash-mark" data-brand-mark src="/assets/brand/mark-512.png" alt="标识" />
+      <h2>超级管理员登录</h2>
+      <p>该地址为随机入口，仅对超级管理员开放。<br />登录后进入系统管理与 CMS 配置。</p>
+      <label class="sys-field">账号<input id="loginUser" autocomplete="username" placeholder="超级管理员账号" /></label>
+      <label class="sys-field">密码<input id="loginPass" type="password" autocomplete="current-password" placeholder="密码" /></label>
+      <div class="sys-login-actions">
+        <button class="btn primary block" id="loginBtn">登录</button>
+      </div>
+      <div id="loginMsg" class="sys-error"></div>
+    </div>
+  </div>
+
+  <div id="main" style="display:none">
+    <div class="sys-hero">
+      <div>
+        <h1>系统管理</h1>
+      </div>
+      <div class="sys-stats" id="sysStats"></div>
+    </div>
+
+    <div class="tabs sys-tabs" id="sysTabs">
+      <div class="tab on" data-tab="overview">概览</div>
+      <div class="tab" data-tab="site">站点外观</div>
+      <div class="tab" data-tab="feishu">飞书</div>
+      <div class="tab" data-tab="admins">管理员</div>
+      <div class="tab" data-tab="authz">授权管理</div>
+      <div class="tab" data-tab="update">云更新</div>
+      <div class="tab" data-tab="roles">角色身份牌</div>
+      <div class="tab" data-tab="entry">系统入口</div>
+    </div>
+
+    <section class="sys-panel on" data-panel="overview">
+      <div class="card sys-card">
+        <h3>运行概览 <span>数据来自当前生产环境</span></h3>
+        <p class="sys-note">这里只展示聚合计数，不展示任何数据库账号、密码或内部凭据。</p>
+        <div class="sys-grid-1">
+          <div class="sys-stat"><span>房间总数</span><b id="ovRooms">-</b></div>
+          <div class="sys-stat"><span>进行中房间</span><b id="ovActive">-</b></div>
+          <div class="sys-stat"><span>赛事房</span><b id="ovTournament">-</b></div>
+          <div class="sys-stat"><span>选手库</span><b id="ovPlayers">-</b></div>
+          <div class="sys-stat"><span>管理员</span><b id="ovAdmins">-</b></div>
+          <div class="sys-stat"><span>赛事权限</span><b id="ovPerms">-</b></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="site">
+      <div class="sys-grid">
+        <div class="card sys-card">
+          <h3>站点外观 <span>网页名 · 标题 · 主题色</span></h3>
+          <p class="sys-note">这些字段会实时下发到首页、数据中心、玩家端和直播端；留空的素材会回退到默认品牌资产。</p>
+          <div class="sys-grid-1">
+            <label class="sys-field">网页名<input id="siteName" maxlength="40" placeholder="星光狼人杀" /></label>
+            <label class="sys-field">浏览器标题前缀<input id="siteTitle" maxlength="80" placeholder="留空则使用网页名" /></label>
+            <label class="sys-field">副标题<input id="siteSubtitle" maxlength="60" placeholder="线下活动系统" /></label>
+            <label class="sys-field">活动标签<input id="siteEventTag" maxlength="30" placeholder="留空则不显示" /></label>
+            <label class="sys-field">主题色<input id="sitePrimary" type="color" value="#F0B45A" /></label>
+            <label class="sys-field">页脚标语<input id="siteFooter" maxlength="80" placeholder="一夜星光 · 一局人心" /></label>
+            <label class="sys-field sys-field-wide" id="copyrightField" style="display:none">版权信息 <span class="sys-lock">仅定制授权可改</span>
+              <input id="siteCopyright" maxlength="120" placeholder="© 2026 辽宁神音科技有限公司" />
+            </label>
+          </div>
+          <div class="sys-grid-1" style="margin-top:14px">
+            <div class="sys-field">
+              <span>品牌 Logo</span>
+              <img id="logoPreview" class="sys-img-preview" src="/assets/brand/mark-512.png" alt="Logo 预览" />
+              <input id="siteLogoUrl" placeholder="/assets/... 或 https://..." />
+              <input id="siteLogoFile" class="sys-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            </div>
+            <div class="sys-field">
+              <span>Favicon</span>
+              <img id="faviconPreview" class="sys-img-preview" src="/assets/brand/favicon.png" alt="Favicon 预览" />
+              <input id="siteFaviconUrl" placeholder="/assets/... 或 https://..." />
+              <input id="siteFaviconFile" class="sys-file" type="file" accept="image/png,image/jpeg,image/webp" />
+            </div>
+          </div>
+        </div>
+        <div class="card sys-card">
+          <h3>首页预览 <span>实时</span></h3>
+          <div class="sys-preview" id="sitePreview">
+            <img id="previewMark" src="/assets/brand/mark-512.png" alt="标识" />
+            <h4 id="previewName">星光狼人杀</h4>
+            <small id="previewSub">线下活动系统</small>
+            <div><span class="chip" id="previewTag" style="display:none"></span></div>
+            <div class="cf" id="previewFields"></div>
+            <div class="foot">
+              <div id="previewSlogan">一夜星光 · 一局人心</div>
+              <div id="previewCopyright">© 2026 辽宁神音科技有限公司</div>
+            </div>
+          </div>
+          <div class="sys-actions">
+            <button class="btn primary" id="saveSite">保存站点设置</button>
+            <button class="btn ghost" id="resetSite">重置当前表单</button>
+          </div>
+          <div id="siteMsg" class="sys-ok"></div>
+        </div>
+      </div>
+      <div class="card sys-card">
+        <h3>自定义字段 <span>显示在首页封面</span></h3>
+        <p class="sys-note">最多 12 条，建议用于赛区、场次、主办方、报名状态等短信息；没有字段时首页不显示这一块。</p>
+        <div id="customFields"></div>
+        <div class="sys-actions"><button class="btn sm ghost" id="addCustomField">+ 添加字段</button><button class="btn primary" id="saveFields">保存字段</button></div>
+        <div id="fieldsMsg" class="sys-ok"></div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="feishu">
+      <div class="card sys-card">
+        <h3>飞书应用 <span>登录与通知共用</span></h3>
+        <p class="sys-note">填写企业自建应用的 App ID / App Secret。Secret 只在服务端保存，不会回传到本页面；留空保存会保留原 Secret。</p>
+        <div class="sys-grid-1">
+          <label class="sys-field">App ID<input id="feishuAppId" placeholder="cli_xxxxxxxxxxxxxxxx" autocomplete="off" /></label>
+          <label class="sys-field">App Secret<input id="feishuSecret" type="password" placeholder="留空则保持当前 Secret" autocomplete="off" /></label>
+          <label class="sys-field sys-field-wide" style="flex-direction:row;align-items:center;gap:8px">
+            <input id="feishuActive" type="checkbox" style="width:auto" /> 启用飞书登录与通知
+          </label>
+        </div>
+        <div class="sys-actions">
+          <button class="btn primary" id="saveFeishu">保存飞书配置</button>
+          <button class="btn" id="validateFeishu">校验鉴权</button>
+          <a class="btn ghost" href="https://open.feishu.cn/app" target="_blank" rel="noopener">飞书开放平台</a>
+        </div>
+        <div id="feishuMsg" class="sys-ok"></div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="admins">
+      <div class="card sys-card">
+        <h3>管理员账号 <span>仅超级管理员可管理</span></h3>
+        <p class="sys-note">系统至少保留一个启用状态的超级管理员；超级管理员可新增、调整角色、停用、重置密码或删除账号。</p>
+        <div class="sys-table-wrap">
+          <table class="sys-table">
+            <thead><tr><th>账号</th><th>昵称</th><th>角色</th><th>状态</th><th>飞书</th><th>最近登录</th><th>操作</th></tr></thead>
+            <tbody id="adminRows"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card sys-card">
+        <h3>新增管理员</h3>
+        <div class="sys-grid-1">
+          <label class="sys-field">账号<input id="newAdminUser" placeholder="登录账号" /></label>
+          <label class="sys-field">昵称<input id="newAdminNick" placeholder="显示名称" /></label>
+          <label class="sys-field">初始密码<input id="newAdminPass" type="password" placeholder="至少 6 位" /></label>
+          <label class="sys-field">角色<select id="newAdminRole"><option value="admin">管理员</option><option value="super">超级管理员</option></select></label>
+        </div>
+        <div class="sys-actions"><button class="btn primary" id="addAdmin">创建账号</button></div>
+        <div id="adminMsg" class="sys-ok"></div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="authz">
+      <div class="card sys-card">
+        <h3>授权信息 <span>由云控下发 · 本机只读</span></h3>
+        <p class="sys-note">授权主体、授权码、有效期与授权数量统一由云控平台下发，本机只读展示，不提供本地编辑。云控地址与凭证在服务端环境变量配置。</p>
+        <div class="sys-grid-1" id="licRows"></div>
+        <div class="sys-actions">
+          <button class="btn primary" id="refreshLicense">从云控刷新授权</button>
+          <button class="btn ghost" id="pingCloud">上报实例心跳</button>
+        </div>
+        <div id="licenseMsg" class="sys-ok"></div>
+        <p class="sys-note" id="cloudState" style="margin-top:12px">—</p>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="update">
+      <div class="card sys-card">
+        <h3>云更新 <span>云控下发清单 · 本机校验后热应用</span></h3>
+        <p class="sys-note">清单随授权心跳回带，也可由云控直接推送。安装包必须是 https 地址，校验 sha256（配置了云控密钥时还校验 HMAC 签名），只允许覆盖 apps/、packages/ 与 VERSION；前端资源即时生效，服务端代码会在应用后自动重启。</p>
+        <div class="sys-grid-1">
+          <div class="sys-field">当前运行版本<div class="sys-static" id="upVersion">—</div></div>
+          <div class="sys-field">更新通道<div class="sys-static" id="upChannel">—</div></div>
+          <div class="sys-field">自动更新<div class="sys-static" id="upAuto">—</div></div>
+          <div class="sys-field">最近检查<div class="sys-static" id="upChecked">—</div></div>
+          <div class="sys-field">待更新版本<div class="sys-static" id="upPending">—</div></div>
+          <div class="sys-field">最近结果<div class="sys-static" id="upResult">—</div></div>
+        </div>
+        <p class="sys-note" id="upNotes" style="margin-top:12px">—</p>
+        <div class="sys-actions">
+          <button class="btn primary" id="upCheck">检查更新</button>
+          <button class="btn ghost" id="upApply">立即更新</button>
+          <button class="btn ghost" id="upRollback">回滚上一版</button>
+        </div>
+        <div id="upMsg" class="sys-ok"></div>
+        <h3 style="margin-top:22px">更新记录 <span>最近 12 次</span></h3>
+        <div id="upHistory" class="sys-note">—</div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="roles">
+      <div class="card sys-card">
+        <h3>角色身份牌素材 <span>玩家抽取身份后展示</span></h3>
+        <p class="sys-note">上传后覆盖默认角色图，玩家身份页会自动使用新素材。建议竖版 3:4、透明或深色背景，主体居中。</p>
+        <div class="sys-role-grid" id="roleGrid"></div>
+        <div id="roleMsg" class="sys-ok"></div>
+      </div>
+    </section>
+
+    <section class="sys-panel" data-panel="entry">
+      <div class="card sys-card">
+        <h3>随机系统入口 <span>仅超级管理员可访问</span></h3>
+        <p class="sys-note">入口不写入公开主题接口，也不会显示在首页。轮换后旧地址立即失效，请先复制新地址再替换书签。</p>
+        <div class="sys-entry-box">
+          <input id="entryPath" readonly />
+          <button class="btn" id="copyEntry">复制</button>
+          <button class="btn danger" id="rotateEntry">轮换地址</button>
+        </div>
+        <div class="sys-actions"><a class="btn ghost" id="openEntry" href="#" target="_blank" rel="noopener">在新窗口打开</a></div>
+        <div id="entryMsg" class="sys-ok"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  const themeReady = applyTheme();
+  let token = localStorage.getItem('sw:admin') || '';
+  let me = null;
+  let settings = null;
+  const H = (extra = {}) => ({ 'x-admin-token': token, ...extra });
+  const sysReq = (path, options = {}) => api(path, { ...options, headers: H(options.headers || {}) });
+
+  function showGate(message = '') {
+    document.getElementById('sysHead').style.display = 'none';
+    document.getElementById('main').style.display = 'none';
+    document.getElementById('gate').style.display = 'flex';
+    document.getElementById('loginMsg').textContent = message;
+  }
+
+  // 右侧账号角标沿用员工会话（sw:staff）的样式：头像 + 昵称 + 退出登录。
+  function fillAccount() {
+    let staffUser = null;
+    try { staffUser = JSON.parse(localStorage.getItem('sw:staffUser') || 'null'); } catch {}
+    const name = String((staffUser && (staffUser.name || staffUser.nickname)) || me.nickname || me.username || '管理员');
+    const avatarUrl = (staffUser && staffUser.avatarUrl) || '';
+    document.getElementById('sysName').textContent = name;
+    const slot = document.getElementById('sysAvatarSlot');
+    slot.innerHTML = '';
+    if (avatarUrl) {
+      const img = document.createElement('img');
+      img.className = 'staffavatar';
+      img.src = avatarUrl;
+      img.alt = '';
+      slot.appendChild(img);
+    } else {
+      const initial = document.createElement('span');
+      initial.className = 'staffavatar fallback';
+      initial.textContent = name.trim().slice(0, 1) || '管';
+      slot.appendChild(initial);
+    }
+    document.getElementById('sysAccount').style.display = 'flex';
+  }
+
+  function showMain() {
+    document.getElementById('gate').style.display = 'none';
+    document.getElementById('sysHead').style.display = 'flex';
+    document.getElementById('main').style.display = 'block';
+    fillAccount();
+  }
+
+  function selectTab(name) {
+    if (!name) return;
+    document.querySelector(`#sysTabs .tab[data-tab="${name}"]`)?.click();
+  }
+
+  async function boot() {
+    await themeReady;
+    if (!token) { showGate(); return; }
+    try {
+      const r = await api('/api/admin-auth/me', { headers: H() });
+      me = r.admin;
+      if (me.role !== 'super') { showGate('当前账号不是超级管理员，请使用超级管理员账号登录'); return; }
+      showMain();
+      await loadAll();
+      selectTab(location.hash.slice(1));
+    } catch (e) {
+      token = ''; localStorage.removeItem('sw:admin');
+      showGate('登录已过期，请重新登录');
+    }
+  }
+
+  async function loadAll() {
+    settings = await sysReq('/api/system/settings');
+    renderStats(settings.overview);
+    fillSite(settings.site);
+    fillFeishu(settings.feishu);
+    renderAdmins(settings.admins);
+    renderRoles(settings.site.roleAssets || []);
+    fillEntry(settings.entryPath);
+  }
+
+  function renderStats(o = {}) {
+    const rows = [
+      ['房间', o.rooms ?? '-'], ['进行中', o.activeRooms ?? '-'], ['赛事房', o.tournamentRooms ?? '-'],
+      ['选手', o.players ?? '-'], ['管理员', o.admins ?? '-'], ['赛事权限', o.permissions ?? '-'],
+    ];
+    document.getElementById('sysStats').innerHTML = rows.map(([k, v]) => `<div class="sys-stat"><span>${k}</span><b>${v}</b></div>`).join('');
+    document.getElementById('ovRooms').textContent = o.rooms ?? '-';
+    document.getElementById('ovActive').textContent = o.activeRooms ?? '-';
+    document.getElementById('ovTournament').textContent = o.tournamentRooms ?? '-';
+    document.getElementById('ovPlayers').textContent = o.players ?? '-';
+    document.getElementById('ovAdmins').textContent = o.admins ?? '-';
+    document.getElementById('ovPerms').textContent = o.permissions ?? '-';
+  }
+
+  function fillSite(site = {}) {
+    document.getElementById('siteName').value = site.name || '';
+    document.getElementById('siteTitle').value = site.siteTitle || '';
+    document.getElementById('siteSubtitle').value = site.subtitle || '';
+    document.getElementById('siteEventTag').value = site.eventTag || '';
+    document.getElementById('sitePrimary').value = /^#[0-9a-fA-F]{6}$/.test(site.primary || '') ? site.primary : '#F0B45A';
+    document.getElementById('siteFooter').value = site.footerSlogan || '';
+    document.getElementById('siteCopyright').value = site.copyright || '';
+    document.getElementById('siteLogoUrl').value = site.logoUrl || '';
+    document.getElementById('siteFaviconUrl').value = site.faviconUrl || '';
+    document.getElementById('customFields').innerHTML = '';
+    (site.customFields || []).forEach(addCustomRow);
+    renderPreview();
+  }
+
+  function addCustomRow(row = {}) {
+    const wrap = document.getElementById('customFields');
+    if (wrap.children.length >= 12) return;
+    const div = document.createElement('div');
+    div.className = 'sys-grid-1 cf-row';
+    div.style.marginTop = '8px';
+    div.innerHTML = `
+      <label class="sys-field">字段键<input class="cf-key" maxlength="32" placeholder="region" value="${esc(row.key || '')}" /></label>
+      <label class="sys-field">显示名<input class="cf-label" maxlength="40" placeholder="赛区" value="${esc(row.label || '')}" /></label>
+      <label class="sys-field sys-field-wide" style="flex-direction:row;align-items:center;gap:8px">值<input class="cf-value" maxlength="200" placeholder="大连站" value="${esc(row.value || '')}" /></label>
+      <div class="sys-field sys-field-wide" style="flex-direction:row;align-items:center"><button type="button" class="btn sm ghost cf-del">删除此字段</button></div>`;
+    div.querySelector('.cf-del').onclick = () => { div.remove(); renderPreview(); };
+    div.querySelectorAll('input').forEach((el) => el.addEventListener('input', renderPreview));
+    wrap.appendChild(div);
+    renderPreview();
+  }
+
+  function collectCustomFields() {
+    return [...document.querySelectorAll('#customFields .cf-row')].map((row) => ({
+      key: row.querySelector('.cf-key').value.trim(),
+      label: row.querySelector('.cf-label').value.trim(),
+      value: row.querySelector('.cf-value').value.trim(),
+    })).filter((row) => row.key && row.label);
+  }
+
+  function renderPreview() {
+    const name = document.getElementById('siteName').value.trim() || '星光狼人杀';
+    const sub = document.getElementById('siteSubtitle').value.trim() || '线下活动系统';
+    const tag = document.getElementById('siteEventTag').value.trim();
+    const footer = document.getElementById('siteFooter').value.trim();
+    const copyright = document.getElementById('siteCopyright').value.trim();
+    const logo = document.getElementById('siteLogoUrl').value.trim() || '/assets/brand/mark-512.png';
+    const primary = document.getElementById('sitePrimary').value || '#F0B45A';
+    document.getElementById('previewMark').src = logo;
+    document.getElementById('previewName').textContent = name;
+    document.getElementById('previewSub').textContent = sub;
+    const tagEl = document.getElementById('previewTag');
+    tagEl.textContent = tag;
+    tagEl.style.display = tag ? 'inline-block' : 'none';
+    document.getElementById('previewSlogan').textContent = footer;
+    document.getElementById('previewCopyright').textContent = copyright;
+    document.getElementById('sitePreview').style.setProperty('--accent', primary);
+    const fields = collectCustomFields();
+    document.getElementById('previewFields').innerHTML = fields.map((x) => `<span><b>${esc(x.label)}</b> ${esc(x.value)}</span>`).join('');
+    document.getElementById('logoPreview').src = logo;
+    document.getElementById('faviconPreview').src = document.getElementById('siteFaviconUrl').value.trim() || '/assets/brand/favicon.png';
+  }
+
+  async function uploadImage(file, inputId, previewId) {
+    if (!file) return;
+    if (file.size > 3 * 1024 * 1024) throw new Error('图片不能超过 3MB');
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(new Error('读取图片失败'));
+      reader.readAsDataURL(file);
+    });
+    const r = await sysReq('/api/system/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) });
+    document.getElementById(inputId).value = r.url;
+    renderPreview();
+  }
+
+  document.getElementById('siteLogoFile').onchange = async (e) => {
+    try { await uploadImage(e.target.files[0], 'siteLogoUrl'); } catch (err) { ui.toast(err.message); }
+  };
+  document.getElementById('siteFaviconFile').onchange = async (e) => {
+    try { await uploadImage(e.target.files[0], 'siteFaviconUrl'); } catch (err) { ui.toast(err.message); }
+  };
+
+  document.getElementById('customFields').addEventListener('input', renderPreview);
+  document.getElementById('addCustomField').onclick = () => addCustomRow();
+  ['siteName','siteTitle','siteSubtitle','siteEventTag','siteFooter','siteCopyright','siteLogoUrl','siteFaviconUrl','sitePrimary'].forEach((id) => {
+    document.getElementById(id).addEventListener('input', renderPreview);
+  });
+
+  async function saveSite() {
+    const msg = document.getElementById('siteMsg');
+    try {
+      const body = {
+        name: document.getElementById('siteName').value.trim(),
+        siteTitle: document.getElementById('siteTitle').value.trim(),
+        subtitle: document.getElementById('siteSubtitle').value.trim(),
+        eventTag: document.getElementById('siteEventTag').value.trim(),
+        primary: document.getElementById('sitePrimary').value,
+        logoUrl: document.getElementById('siteLogoUrl').value.trim(),
+        faviconUrl: document.getElementById('siteFaviconUrl').value.trim(),
+        footerSlogan: document.getElementById('siteFooter').value.trim(),
+        copyright: document.getElementById('siteCopyright').value.trim(),
+        customFields: collectCustomFields(),
+      };
+      const r = await sysReq('/api/system/site', { method: 'PATCH', body: JSON.stringify(body) });
+      settings.site = r.site;
+      msg.className = 'sys-ok';
+      msg.textContent = '已保存，主题已更新。';
+      ui.toast('站点设置已保存');
+      await applyTheme();
+    } catch (err) { msg.textContent = err.message; msg.className = 'sys-error'; }
+  }
+  document.getElementById('saveSite').onclick = saveSite;
+  document.getElementById('resetSite').onclick = () => { fillSite(settings.site); document.getElementById('siteMsg').textContent = ''; };
+  document.getElementById('saveFields').onclick = async () => {
+    const msg = document.getElementById('fieldsMsg');
+    try {
+      await sysReq('/api/system/site', { method: 'PATCH', body: JSON.stringify({ customFields: collectCustomFields() }) });
+      msg.className = 'sys-ok'; msg.textContent = '自定义字段已保存。';
+      ui.toast('自定义字段已保存');
+    } catch (err) { msg.className = 'sys-error'; msg.textContent = err.message; }
+  };
+
+  function fillFeishu(f = {}) {
+    document.getElementById('feishuAppId').value = f.appId || '';
+    document.getElementById('feishuSecret').value = '';
+    document.getElementById('feishuSecret').placeholder = f.hasSecret ? '已配置，留空保持不变' : '请输入 App Secret';
+    document.getElementById('feishuActive').checked = f.isActive !== false;
+  }
+
+  document.getElementById('saveFeishu').onclick = async () => {
+    const msg = document.getElementById('feishuMsg');
+    try {
+      const r = await sysReq('/api/werewolf/settings/feishu', {
+        method: 'POST',
+        body: JSON.stringify({
+          appId: document.getElementById('feishuAppId').value.trim(),
+          appSecret: document.getElementById('feishuSecret').value.trim(),
+          isActive: document.getElementById('feishuActive').checked,
+        }),
+      });
+      msg.className = 'sys-ok';
+      msg.textContent = r.configured ? '飞书配置已保存。' : '已保存，但 App ID / Secret 尚未完整。';
+      await loadAll();
+    } catch (err) { msg.className = 'sys-error'; msg.textContent = err.message; }
+  };
+
+  document.getElementById('validateFeishu').onclick = async () => {
+    const msg = document.getElementById('feishuMsg');
+    msg.className = 'sys-ok'; msg.textContent = '正在校验…';
+    try {
+      const r = await sysReq('/api/werewolf/settings/feishu/validate', { method: 'POST', body: '{}' });
+      msg.textContent = r.message || '飞书应用鉴权通过';
+    } catch (err) { msg.className = 'sys-error'; msg.textContent = err.message; }
+  };
+
+  function fmtTime(ts) { return ts ? new Date(ts).toLocaleString('zh-CN') : '—'; }
+
+  function renderAdmins(admins = []) {
+    const rows = admins.map((a) => `
+      <tr data-id="${esc(a.id)}">
+        <td><b>${esc(a.username)}</b></td>
+        <td>${esc(a.nickname || '—')}</td>
+        <td><select class="admin-role" style="width:auto;padding:4px 6px">
+          <option value="admin" ${a.role === 'admin' ? 'selected' : ''}>管理员</option>
+          <option value="super" ${a.role === 'super' ? 'selected' : ''}>超级管理员</option>
+        </select></td>
+        <td>${a.status === 'active' ? '<span style="color:#8FE1B0">启用</span>' : '<span style="color:#FF8C7A">停用</span>'}</td>
+        <td>${a.feishuBound ? '已绑定' : '未绑定'}</td>
+        <td>${fmtTime(a.lastLoginAt)}</td>
+        <td>
+          <button class="btn sm ghost admin-toggle">${a.status === 'active' ? '停用' : '启用'}</button>
+          <button class="btn sm ghost admin-pass">改密</button>
+          <button class="btn sm danger admin-del">删除</button>
+        </td>
+      </tr>`).join('');
+    document.getElementById('adminRows').innerHTML = rows || '<tr><td colspan="7" style="color:var(--muted)">暂无管理员</td></tr>';
+  }
+
+  document.getElementById('adminRows').onclick = async (e) => {
+    const tr = e.target.closest('tr[data-id]');
+    if (!tr) return;
+    const id = tr.dataset.id;
+    const msg = document.getElementById('adminMsg');
+    try {
+      if (e.target.classList.contains('admin-toggle')) {
+        const disabling = !e.target.textContent.includes('启用');
+        await sysReq(`/api/system/admins/${id}`, { method: 'PATCH', body: JSON.stringify({ status: disabling ? 'disabled' : 'active' }) });
+        await loadAll();
+      } else if (e.target.classList.contains('admin-pass')) {
+        const pwd = await ui.prompt('设置新密码', { placeholder: '至少 6 位', type: 'password' });
+        if (!pwd) return;
+        await sysReq(`/api/system/admins/${id}/password`, { method: 'POST', body: JSON.stringify({ password: pwd }) });
+        msg.className = 'sys-ok'; msg.textContent = '密码已更新。';
+      } else if (e.target.classList.contains('admin-del')) {
+        if (!await ui.confirm('删除这个管理员？', '该账号的登录会话会一并失效。')) return;
+        await sysReq(`/api/system/admins/${id}`, { method: 'DELETE' });
+        await loadAll();
+      }
+    } catch (err) { msg.className = 'sys-error'; msg.textContent = err.message; }
+  };
+
+  document.getElementById('adminRows').onchange = async (e) => {
+    if (!e.target.classList.contains('admin-role')) return;
+    const tr = e.target.closest('tr[data-id]');
+    try {
+      await sysReq(`/api/system/admins/${tr.dataset.id}`, { method: 'PATCH', body: JSON.stringify({ role: e.target.value }) });
+      await loadAll();
+    } catch (err) { document.getElementById('adminMsg').className = 'sys-error'; document.getElementById('adminMsg').textContent = err.message; }
+  };
+
+  document.getElementById('addAdmin').onclick = async () => {
+    const msg = document.getElementById('adminMsg');
+    try {
+      await sysReq('/api/system/admins', {
+        method: 'POST',
+        body: JSON.stringify({
+          username: document.getElementById('newAdminUser').value.trim(),
+          nickname: document.getElementById('newAdminNick').value.trim(),
+          password: document.getElementById('newAdminPass').value,
+          role: document.getElementById('newAdminRole').value,
+        }),
+      });
+      document.getElementById('newAdminUser').value = '';
+      document.getElementById('newAdminNick').value = '';
+      document.getElementById('newAdminPass').value = '';
+      msg.className = 'sys-ok'; msg.textContent = '管理员已创建。';
+      await loadAll();
+    } catch (err) { msg.className = 'sys-error'; msg.textContent = err.message; }
+  };
+
+  // ——— 授权管理（云控下发 · 本机只读）———
+  let licInfo = null;
+  const LIC_TYPES = { standard: '正式授权', trial: '试用授权', custom: '定制授权' };
+
+  function setMsg(id, text, bad = false) {
+    const el = document.getElementById(id);
+    el.className = bad ? 'sys-error' : 'sys-ok';
+    el.textContent = text || '';
+  }
+
+  function renderLicense(info) {
+    licInfo = info;
+    const l = info.license || {};
+    const inst = info.instance || {};
+    const rows = [
+      ['授权主体', l.customer || ''],
+      ['授权码', l.key || ''],
+      ['授权类型', LIC_TYPES[l.type] || ''],
+      ['授权状态', l.statusLabel || '未配置'],
+      ['生效日期', l.validFrom || ''],
+      ['到期日期', l.validTo || ''],
+      ['房间并发', l.rooms ? String(l.rooms) : '不限/未设置'],
+      ['员工账号', l.staff ? String(l.staff) : '不限/未设置'],
+      ['主持设备', l.devices ? String(l.devices) : '不限/未设置'],
+      ['备注', l.remark || ''],
+      ['实例码', inst.installationId || ''],
+      ['下发时间', l.cloudAt ? fmtTime(l.cloudAt) : '尚未收到云控下发'],
+    ];
+    document.getElementById('licRows').innerHTML = rows
+      .map(([k, v]) => `<label class="sys-field">${k}<div class="sys-static">${esc(v || '—')}</div></label>`)
+      .join('');
+
+    const s = info.sync;
+    const q = info.queue || {};
+    document.getElementById('cloudState').textContent = s
+      ? `最近同步：${s.ok ? (s.applied ? '已收到授权下发' : '已连通 · 未携带授权') : '失败'} · ${s.event || ''} · ${fmtTime(s.at)}${s.message ? ` · ${s.message}` : ''}（待上报 ${q.sync ?? 0} 条 / 异常 ${q.incidents ?? 0} 条）`
+      : `尚未与云控同步；待上报 ${q.sync ?? 0} 条 / 异常 ${q.incidents ?? 0} 条`;
+  }
+
+  async function loadLicense() {
+    try {
+      renderLicense(await sysReq('/api/system/authz'));
+      setMsg('licenseMsg', '');
+    } catch (e) {
+      setMsg('licenseMsg', e.message, true);
+    }
+  }
+
+  document.getElementById('refreshLicense').onclick = async () => {
+    setMsg('licenseMsg', '正在向云控请求授权…');
+    try {
+      const r = await sysReq('/api/system/authz/refresh', { method: 'POST', body: '{}' });
+      const s = r.sync || {};
+      setMsg('licenseMsg', s.applied
+        ? '已收到云控下发的授权信息。'
+        : (s.ok ? '云控已连通，但本次未携带授权信息。' : `刷新失败：${s.message || '未知原因'}${s.status ? `（HTTP ${s.status}）` : ''}`), !s.ok);
+      await loadLicense();
+    } catch (e) { setMsg('licenseMsg', e.message, true); }
+  };
+
+  document.getElementById('pingCloud').onclick = async () => {
+    setMsg('licenseMsg', '正在上报实例心跳…');
+    try {
+      const r = await sysReq('/api/system/authz/sync', { method: 'POST', body: JSON.stringify({ event: 'instance.ping' }) });
+      const s = r.sync || {};
+      setMsg('licenseMsg', s.ok ? '心跳已上报，云控已响应。' : `上报失败：${s.message || '未知原因'}${s.status ? `（HTTP ${s.status}）` : ''}`, !s.ok);
+      await loadLicense();
+    } catch (e) { setMsg('licenseMsg', e.message, true); }
+  };
+
+  // ——— 云更新 ———
+  function upTime(value) {
+    if (!value) return '—';
+    const t = Date.parse(value);
+    return Number.isFinite(t) ? new Date(t).toLocaleString('zh-CN', { hour12: false }) : String(value);
+  }
+
+  function renderUpdate(u = {}) {
+    document.getElementById('upVersion').textContent = u.version || u.runtimeVersion || '—';
+    document.getElementById('upChannel').textContent = `${u.channel || 'stable'} · 自动${u.auto ? '开' : '关'}`;
+    document.getElementById('upAuto').textContent = u.auto ? '开启' : '关闭';
+    document.getElementById('upChecked').textContent = upTime(u.lastCheckAt);
+    document.getElementById('upPending').textContent = u.pending?.version ? `${u.pending.version}（${u.pending.files || 0} 个文件）` : '无';
+    document.getElementById('upResult').textContent = u.lastError || u.lastResult || '—';
+    document.getElementById('upNotes').textContent = u.pending?.version
+      ? `更新说明：${u.pending.notes || '（云控未填写）'} · 下载地址：${u.pending.url}`
+      : '暂无待应用更新。云控在心跳响应里带 update 清单即可自动进入这里。';
+    const rows = (u.applied || []).map((x) => `${upTime(x.at)} 应用 ${x.version} · ${x.files} 个文件${x.restart ? ' · 已重启' : ''}`);
+    document.getElementById('upHistory').innerHTML = rows.length ? rows.map((r) => `<div>${esc(r)}</div>`).join('') : '—';
+    document.getElementById('upApply').disabled = !u.pending?.version;
+    document.getElementById('upRollback').disabled = !rows.length;
+  }
+
+  async function loadUpdate() {
+    try {
+      const r = await sysReq('/api/system/update');
+      renderUpdate(r.update || {});
+      setMsg('upMsg', '');
+    } catch (e) { setMsg('upMsg', e.message, true); }
+  }
+
+  document.getElementById('upCheck').onclick = async () => {
+    setMsg('upMsg', '正在向云控检查更新…');
+    try {
+      const r = await sysReq('/api/system/update/check', { method: 'POST', body: '{}' });
+      const u = r.update || {};
+      setMsg('upMsg', u.pending?.version
+        ? `发现新版本 ${u.pending.version}${u.auto ? '，已进入自动应用流程。' : '，点「立即更新」应用。'}`
+        : (u.lastError ? `检查失败：${u.lastError}` : '已是最新版本。'), Boolean(u.lastError));
+      await loadUpdate();
+    } catch (e) { setMsg('upMsg', e.message, true); }
+  };
+
+  document.getElementById('upApply').onclick = async () => {
+    setMsg('upMsg', '正在应用待更新版本…');
+    try {
+      const r = await sysReq('/api/system/update/apply', { method: 'POST', body: '{}' });
+      const out = r.result || {};
+      setMsg('upMsg', `已应用 ${out.version || ''}${out.restart ? '，服务将在数秒内重启，刷新后生效。' : '，前端资源已即时生效。'}`);
+      await loadUpdate();
+    } catch (e) { setMsg('upMsg', e.message, true); }
+  };
+
+  document.getElementById('upRollback').onclick = async () => {
+    if (!await ui.confirm('回滚到上一版本？', '会用最近一次更新前的备份覆盖当前文件，并重启服务。')) return;
+    setMsg('upMsg', '正在回滚…');
+    try {
+      const r = await sysReq('/api/system/update/rollback', { method: 'POST', body: '{}' });
+      setMsg('upMsg', `已回滚到 ${r.result?.rolledBack || '上一版本'}，服务将在数秒内重启。`);
+    } catch (e) { setMsg('upMsg', e.message, true); }
+  };
+
+  function renderRoles(roles = []) {
+    document.getElementById('roleGrid').innerHTML = roles.map((role) => `
+      <div class="sys-role" data-role="${esc(role.key)}">
+        <img src="${esc(role.artUrl || '/assets/brand/mark-512.png')}" alt="${esc(role.label)}" />
+        <div class="role-name"><b>${esc(role.label)}</b><span>${esc(role.key)}</span></div>
+        <input class="role-url" value="${esc(role.artUrl || '')}" placeholder="素材 URL" />
+        <div class="sys-actions" style="margin-top:7px">
+          <input class="role-file sys-file" type="file" accept="image/png,image/jpeg,image/webp" />
+          <button class="btn sm ghost role-save">保存 URL</button>
+        </div>
+      </div>`).join('');
+  }
+
+  document.getElementById('roleGrid').onchange = async (e) => {
+    if (!e.target.classList.contains('role-file') || !e.target.files[0]) return;
+    const card = e.target.closest('.sys-role');
+    try {
+      const file = e.target.files[0];
+      if (file.size > 3 * 1024 * 1024) throw new Error('图片不能超过 3MB');
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => reject(new Error('读取图片失败'));
+        reader.readAsDataURL(file);
+      });
+      const up = await sysReq('/api/system/upload', { method: 'POST', body: JSON.stringify({ dataUrl }) });
+      const r = await sysReq('/api/system/roles', { method: 'POST', body: JSON.stringify({ role: card.dataset.role, artUrl: up.url }) });
+      document.getElementById('roleMsg').className = 'sys-ok'; document.getElementById('roleMsg').textContent = '角色素材已更新。';
+      renderRoles(r.roles);
+    } catch (err) { document.getElementById('roleMsg').className = 'sys-error'; document.getElementById('roleMsg').textContent = err.message; }
+  };
+
+  document.getElementById('roleGrid').onclick = async (e) => {
+    if (!e.target.classList.contains('role-save')) return;
+    const card = e.target.closest('.sys-role');
+    try {
+      const r = await sysReq('/api/system/roles', { method: 'POST', body: JSON.stringify({ role: card.dataset.role, artUrl: card.querySelector('.role-url').value.trim() }) });
+      document.getElementById('roleMsg').className = 'sys-ok';
+      document.getElementById('roleMsg').textContent = '角色素材已保存。';
+      renderRoles(r.roles);
+    } catch (err) { document.getElementById('roleMsg').className = 'sys-error'; document.getElementById('roleMsg').textContent = err.message; }
+  };
+
+  function fillEntry(path) {
+    const full = `${location.origin}${path}`;
+    document.getElementById('entryPath').value = full;
+    document.getElementById('openEntry').href = path;
+  }
+
+  document.getElementById('copyEntry').onclick = async () => {
+    try { await navigator.clipboard.writeText(document.getElementById('entryPath').value); ui.toast('系统入口已复制'); }
+    catch { document.getElementById('entryPath').select(); document.execCommand('copy'); ui.toast('系统入口已复制'); }
+  };
+
+  document.getElementById('rotateEntry').onclick = async () => {
+    if (!await ui.confirm('轮换系统入口？', '旧地址会立即失效，已收藏旧地址的浏览器将无法再打开。')) return;
+    try {
+      const r = await sysReq('/api/system/entry/rotate', { method: 'POST', body: '{}' });
+      fillEntry(r.path);
+      document.getElementById('entryMsg').className = 'sys-ok';
+      document.getElementById('entryMsg').textContent = '新地址已生成，请复制并在新窗口验证后再替换书签。';
+      ui.toast('系统入口已轮换');
+    } catch (err) { document.getElementById('entryMsg').className = 'sys-error'; document.getElementById('entryMsg').textContent = err.message; }
+  };
+
+  document.getElementById('logout').onclick = async () => {
+    try { await api('/api/admin-auth/logout', { method: 'POST', headers: H() }); } catch {}
+    // 员工会话也会让 /DB 自动免登录，退出后台时一并清掉，否则刷新就又进来了。
+    const staffToken = localStorage.getItem('sw:staff') || '';
+    if (staffToken) {
+      try { await api('/api/staff-auth/logout', { method: 'POST', headers: { 'x-staff-token': staffToken } }); } catch {}
+      localStorage.removeItem('sw:staff');
+      localStorage.removeItem('sw:staffUser');
+    }
+    token = '';
+    localStorage.removeItem('sw:admin');
+    localStorage.removeItem('sw:adminUser');
+    showGate();
+  };
+
+  document.getElementById('loginBtn').onclick = async () => {
+    const msg = document.getElementById('loginMsg');
+    msg.textContent = '';
+    try {
+      const r = await api('/api/admin-auth/login', {
+        method: 'POST',
+        body: JSON.stringify({ username: document.getElementById('loginUser').value.trim(), password: document.getElementById('loginPass').value }),
+      });
+      if (r.admin.role !== 'super') {
+        await api('/api/admin-auth/logout', { method: 'POST', headers: { 'x-admin-token': r.adminToken } }).catch(() => {});
+        msg.textContent = '该账号不是超级管理员，不能进入系统管理。';
+        return;
+      }
+      token = r.adminToken;
+      localStorage.setItem('sw:admin', token);
+      me = r.admin;
+      showMain();
+      await loadAll();
+      selectTab(location.hash.slice(1));
+    } catch (err) { msg.textContent = err.message; }
+  };
+  document.getElementById('loginPass').onkeydown = (e) => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); };
+
+  document.querySelectorAll('#sysTabs .tab').forEach((tab) => {
+    tab.onclick = () => {
+      if (tab.dataset.locked === '1') { ui.toast('当前授权版本不支持该功能'); return; }
+      document.querySelectorAll('#sysTabs .tab').forEach((t) => t.classList.toggle('on', t === tab));
+      document.querySelectorAll('.sys-panel').forEach((p) => p.classList.toggle('on', p.dataset.panel === tab.dataset.tab));
+      if (tab.dataset.tab === 'authz') loadLicense();
+      if (tab.dataset.tab === 'update') loadUpdate();
+    };
+  });
+
+  async function applyLicenseGate() {
+    let gate;
+    try { gate = (await (await fetch('/api/license-gate', { cache: 'no-store' })).json()).gate; } catch { return; }
+    window.__licenseGate = gate;
+    const lockMap = { site: 'siteAppearance', feishu: 'feishu', roles: 'roleArt' };
+    document.querySelectorAll('#sysTabs .tab').forEach((tab) => {
+      const f = lockMap[tab.dataset.tab];
+      if (f && !gate.features[f]) {
+        tab.classList.add('locked');
+        tab.dataset.locked = '1';
+        tab.title = '当前授权版本不支持该功能';
+      }
+    });
+    const cf = document.getElementById('copyrightField');
+    if (cf) cf.style.display = gate.features.copyright ? '' : 'none';
+    if (!gate.usable) {
+      const box = document.createElement('div');
+      box.className = 'sys-gate-lock';
+      box.textContent = `系统已锁定：${gate.reason}。请到「授权管理」检查云控连接与下发状态。`;
+      document.getElementById('sysTabs').before(box);
+    }
+  }
+
+  boot();
+  applyLicenseGate();
+</script>
+</body>
+</html>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>复盘</title>
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+</head>
+<body data-title="复盘">
+<div class="shell wide">
+  <div class="brandbar">
+    <button class="btn sm ghost" onclick="history.back()">返回</button>
+    <div>
+      <div class="name">对局复盘</div>
+      <div class="sub" id="sub"></div>
+    </div>
+    <div class="spacer"></div>
+    <span class="chip" id="winner"></span>
+  </div>
+
+  <div class="card">
+    <h2>身份底牌</h2>
+    <div class="seats" id="seats"></div>
+  </div>
+
+  <div class="card">
+    <h2>夜晚明细</h2>
+    <div id="nights"></div>
+  </div>
+
+  <div class="card">
+    <h2>白天与投票</h2>
+    <div id="votes"></div>
+  </div>
+
+  <div class="card">
+    <h2>完整时间线</h2>
+    <div class="log" id="log" style="max-height:none"></div>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  const roomId = pathPart(1) || param('room');
+  const token = param('token') || vault.get(roomId, 'host') || vault.get(roomId, 'player');
+  applyTheme();
+  testMode.ready();
+
+  async function load() {
+    try {
+      const r = await api(`/api/werewolf/rooms/${roomId}/review?token=${token}`);
+      render(r);
+    } catch (e) {
+      document.getElementById('sub').textContent = e.message;
+    }
+  }
+
+  function render(r) {
+    document.getElementById('sub').textContent = `${r.code} · ${r.scriptLabel} · 共 ${r.dayNo} 天`;
+    const win = document.getElementById('winner');
+    win.textContent = r.winner === 'wolf' ? '狼人胜' : r.winner === 'good' ? '好人胜' : '未结束';
+    win.className = `chip ${r.winner ? 'on' : ''}`;
+
+    document.getElementById('seats').innerHTML = r.seats.map((s) => `
+      <div class="seat ${s.alive ? '' : 'dead'}">
+        <div class="no">${s.no} 号</div>
+        <div class="nick">${esc(s.nickname)}</div>
+        <div class="role">${esc(s.roleLabel || '未公开')}${s.classLabel ? ` · ${s.classLabel}` : ''}</div>
+      </div>`).join('');
+
+    const byDay = {};
+    r.log.forEach((l) => {
+      const d = l.day || 0;
+      (byDay[d] ||= []).push(l);
+    });
+    const days = Object.keys(byDay).map(Number).sort((a, b) => a - b);
+    document.getElementById('log').innerHTML = days.map((d, i) => {
+      const items = byDay[d];
+      const open = i === days.length - 1 ? 'open' : '';
+      const title = d === 0 ? '开局与准备' : `第 ${d} 天`;
+      return `<div class="dayblock ${open}">
+        <div class="dhead" data-day="${d}"><span class="caret">▶</span><span>${title}</span><span class="hint">${items.length} 条</span></div>
+        <div class="dbody">${items.map((l) => `<div>[${esc(phaseName(l.phase)) || '流程'}] ${esc(l.text)}</div>`).join('')}</div>
+      </div>`;
+    }).join('') || '<div class="hint">没有日志</div>';
+    document.querySelectorAll('.dhead').forEach((head) => {
+      head.onclick = () => head.parentElement.classList.toggle('open');
+    });
+
+    document.getElementById('nights').innerHTML = r.deaths.map((d) => `
+      <div class="kv"><span>第 ${d.day} 天 · ${d.seat} 号 ${esc(d.nickname || '')}</span>
+      <span class="danger-text">${cause(d.cause)}</span></div>`).join('') || '<div class="hint">没有死亡记录</div>';
+
+    const v = r.lastVote;
+    document.getElementById('votes').innerHTML = v ? `
+      <div class="kv"><span>最后一轮放逐</span><span>${v.exiled ? `${v.exiled} 号` : '平票，无人出局'}</span></div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        ${v.ballots.map((b) => `<span class="chip ${b.target ? 'on' : ''}">${b.seat}→${b.target ?? '弃'}</span>`).join('')}
+      </div>` : '<div class="hint">本局没有投票记录</div>';
+  }
+
+  function phaseName(p) {
+    return { night_wolf: '狼人', night_guard: '守卫', night_witch: '女巫', night_seer: '预言家', day_speech: '发言', day_vote: '投票', last_words: '遗言' }[p] || p || '';
+  }
+
+  function cause(c) {
+    return { wolf: '狼杀', poison: '毒杀', vote: '放逐', shot: '枪击' }[c] || c || '出局';
+  }
+
+  load();
+</script>
+</body>
+</html>

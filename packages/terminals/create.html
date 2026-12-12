@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>建房</title>
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<style>
+  /* 对局类型：未登录整块隐藏，登录后按模式切换说明面板 */
+  .mode-hint { margin-top: 10px; padding: 12px 14px; border-radius: 12px; font-size: 12px; line-height: 1.9; }
+  .mode-hint b { display: block; margin-bottom: 4px; font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+  .mode-hint ul { margin: 0; padding: 0; list-style: none; }
+  .mode-hint li { position: relative; padding-left: 12px; color: var(--muted); }
+  .mode-hint li::before { content: '·'; position: absolute; left: 2px; color: inherit; }
+  .mode-hint.normal { border: 1px solid rgba(240, 180, 90, 0.55); background: rgba(240, 180, 90, 0.06); }
+  .mode-hint.normal b { color: var(--accent); }
+  .mode-hint.tour { border: 1px solid rgba(167, 139, 250, 0.6); background: rgba(124, 92, 224, 0.12); }
+  .mode-hint.tour b { color: #C4B5FD; }
+  .btn.tour-on { border-color: rgba(167, 139, 250, 0.85); background: rgba(124, 92, 224, 0.22); color: var(--text); }
+  .type-btn { position: relative; }
+  .type-btn.locked, .type-btn:disabled { opacity: .4; cursor: not-allowed; filter: grayscale(.35); }
+  .type-btn .flag {
+    position: absolute; top: -9px; right: -6px; padding: 1px 8px; border-radius: 999px;
+    background: var(--accent); color: #2A1B5E; font-size: 10px; letter-spacing: 1px; font-weight: 600;
+  }
+  .test-opt {
+    margin-top: 8px; padding: 12px 14px; border-radius: 12px;
+    border: 1px solid rgba(232, 230, 255, 0.14); background: rgba(24, 15, 52, 0.4); cursor: pointer;
+  }
+  .test-opt b { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; letter-spacing: 1px; }
+  .test-opt p { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.8; }
+  .test-opt.on { border-color: rgba(255, 107, 107, 0.5); background: rgba(255, 80, 80, 0.06); }
+  .test-opt.on b { color: #FF9A9A; }
+</style>
+</head>
+<body data-title="建房">
+<div class="shell">
+  <div class="brandbar">
+    <a href="/" style="text-decoration:none"><button class="btn sm ghost">返回</button></a>
+    <div class="spacer"></div>
+    <button class="btn sm ghost" id="testModeToggle" type="button" style="display:none;white-space:nowrap">测试模式：关闭</button>
+  </div>
+
+  <h2 style="font-size:18px;margin:4px 0 12px">选择局型</h2>
+  <div class="grid2" id="scripts"></div>
+
+  <div class="card" id="typeCard" style="margin-top:12px;display:none">
+    <div style="font-size:14px">对局类型</div>
+    <div class="grid2" id="typeRow" style="margin-top:8px">
+      <button class="btn type-btn" id="typeNormal"><span class="label">普通模式</span></button>
+      <button class="btn type-btn" id="typeTour" style="display:none"><span class="label">赛事模式</span></button>
+    </div>
+
+    <div class="mode-hint normal" id="hintNormal">
+      <b>普通对局</b>
+      <ul>
+        <li>朋友聚会临时开局，玩家各自扫码翻牌看身份，主持人自由推进流程</li>
+        <li>不提供直播贴片和叫号面板</li>
+        <li>房间号是四位数字（如 1234）</li>
+      </ul>
+    </div>
+
+    <div class="mode-hint tour" id="hintTour" style="display:none">
+      <b>赛事对局</b>
+      <ul>
+        <li>选手按座位号依次看牌，主持人有叫号面板逐个放行</li>
+        <li>可生成直播贴片，用于 OBS 叠加直播画面</li>
+        <li>房间号以 E 开头（如 E001）</li>
+      </ul>
+      <div class="row" id="presetRow" style="margin-top:10px">
+        <span class="hint">贴片预设</span>
+        <select class="input" id="presetSelect" style="max-width:220px"></select>
+      </div>
+    </div>
+
+    <div class="mode-hint normal" id="hintNormalTest" style="display:none">
+      <b>普通测试房</b>
+      <ul>
+        <li>带虚拟玩家，房间号以 T 开头</li>
+        <li>玩家各自翻牌，无叫号面板和直播贴片</li>
+        <li>对局结束后自动清理，不计入正式记录</li>
+      </ul>
+    </div>
+
+    <div class="mode-hint tour" id="hintTourTest" style="display:none">
+      <b>赛事测试房</b>
+      <ul>
+        <li>带虚拟玩家，按座位号依次看牌，有叫号面板</li>
+        <li>可生成直播贴片用于彩排直播测试</li>
+        <li>房间号以 TE 开头，结束后自动清理</li>
+      </ul>
+      <div class="row" id="presetRowTest" style="margin-top:10px">
+        <span class="hint">贴片预设</span>
+        <select class="input" id="presetSelectTest" style="max-width:220px"></select>
+      </div>
+    </div>
+
+    <div id="testPlayerRow" style="display:none;margin-top:12px">
+      <div class="test-opt on" id="testPlayerAll" data-mode="allbots">
+        <b>纯虚拟玩家</b>
+        <p>12 个虚拟玩家（测试 1 号-12 号），全部在线已确认。主持人单设备就能把夜晚、天亮、投票、放逐、开枪、胜负、复盘全部跑完。</p>
+      </div>
+      <div class="test-opt" id="testPlayerMix" data-mode="bots">
+        <b>含真人玩家</b>
+        <p>1 号座位是真人玩家（当前这台手机，昵称「测试真人」）+ 11 个虚拟玩家。用于验证玩家端抽牌、看不到别人身份、状态同步和结束后复盘。</p>
+      </div>
+    </div>
+  </div>
+
+  <button class="btn primary block" id="create" style="margin-top:4px">创建对局</button>
+
+  <div class="card" id="recentCard" style="display:none;margin-top:20px">
+    <h2>历史房间</h2>
+    <div id="recent"></div>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+
+  let scripts = [];
+  let chosen = '12';
+  let tournamentGranted = false;
+  let serverTestMode = false;
+  let roomType = 'normal';
+  let presets = [];
+  let gateFeatures = null;
+  let staffToken = localStorage.getItem('sw:staff') || '';
+  let staffUser = null;
+  try { staffUser = JSON.parse(localStorage.getItem('sw:staffUser') || 'null'); } catch { staffUser = null; }
+  const adminToken = localStorage.getItem('sw:admin') || '';
+  let adminUser = null;
+  try { adminUser = JSON.parse(localStorage.getItem('sw:adminUser') || 'null'); } catch { adminUser = null; }
+  const isSuperAdmin = Boolean(adminToken && adminUser?.role === 'super');
+  let roomTestMode = isSuperAdmin;
+  let testPlayerMode = 'allbots';
+
+  // 飞书回调把员工 token 放在 hash，落地后立即转存并清掉地址栏，避免刷新丢会话。
+  const hashParams = new URLSearchParams(String(location.hash || '').replace(/^#/, ''));
+  const hashStaffToken = hashParams.get('staffToken');
+  if (hashStaffToken) {
+    staffToken = hashStaffToken;
+    localStorage.setItem('sw:staff', hashStaffToken);
+    localStorage.removeItem('sw:staffUser');
+    history.replaceState(null, '', location.pathname + location.search);
+  }
+
+  async function restoreStaff() {
+    if (!staffToken) return;
+    try {
+      const r = await api('/api/staff-auth/me', { headers: { 'x-staff-token': staffToken } });
+      staffUser = r.staff;
+      localStorage.setItem('sw:staffUser', JSON.stringify(staffUser));
+      if (typeof staffAccount !== 'undefined') staffAccount.refresh();
+    } catch {
+      staffToken = '';
+      staffUser = null;
+      localStorage.removeItem('sw:staff');
+      localStorage.removeItem('sw:staffUser');
+      if (typeof staffAccount !== 'undefined') staffAccount.refresh();
+    }
+  }
+
+  async function loadScripts() {
+    const r = await api('/api/scripts');
+    scripts = r.scripts;
+    document.getElementById('scripts').innerHTML = scripts.map((s) => {
+      const comp = s.comp.map((c) => `${roleName(c.role)}×${c.n}`).join(' · ');
+      return `<div class="script-card ${s.key === chosen ? 'on' : ''}" data-key="${s.key}">
+        <div class="t">${s.label}</div>
+        <div class="d">${comp}</div>
+      </div>`;
+    }).join('');
+    document.querySelectorAll('.script-card').forEach((el) => {
+      el.onclick = () => {
+        chosen = el.dataset.key;
+        document.querySelectorAll('.script-card').forEach((x) => x.classList.toggle('on', x.dataset.key === chosen));
+      };
+    });
+  }
+
+  function roleName(role) {
+    return { wolf: '狼人', seer: '预言家', witch: '女巫', hunter: '猎人', guard: '守卫', idiot: '白痴', villager: '村民' }[role] || role;
+  }
+
+  function paintCreateLabel() {
+    document.getElementById('create').textContent = roomTestMode
+      ? '创建测试对局'
+      : roomType === 'tour' ? '创建赛事房' : '创建对局';
+  }
+
+  function paintTestPlayers() {
+    const row = document.getElementById('testPlayerRow');
+    if (!row) return;
+    row.style.display = roomTestMode ? 'block' : 'none';
+    document.querySelectorAll('.test-opt').forEach((el) => {
+      el.classList.toggle('on', el.dataset.mode === testPlayerMode);
+    });
+  }
+
+  function hasSession() {
+    return Boolean((staffToken && staffUser) || adminToken);
+  }
+
+  function show(id, on) {
+    const el = document.getElementById(id);
+    if (el) el.style.display = on ? 'block' : 'none';
+  }
+
+  function licAllows(feature) {
+    return !gateFeatures || Boolean(gateFeatures[feature]);
+  }
+
+  function paintType() {
+    document.getElementById('typeNormal').className = `btn type-btn ${roomType === 'normal' ? 'primary' : 'ghost'}`;
+    const tourBtn = document.getElementById('typeTour');
+    tourBtn.className = `btn type-btn ${roomType === 'tour' ? 'tour-on' : 'ghost'}${tourBtn.disabled ? ' locked' : ''}`;
+    document.querySelector('#typeNormal .label').textContent = roomTestMode ? '普通测试房' : '普通模式';
+    const tourLabel = roomTestMode ? '赛事测试房' : '赛事模式';
+    document.querySelector('#typeTour .label').textContent = licAllows('tournamentRoom') ? tourLabel : `${tourLabel} · 未授权`;
+    show('hintNormal', !roomTestMode && roomType === 'normal');
+    show('hintTour', !roomTestMode && roomType === 'tour');
+    show('hintNormalTest', roomTestMode && roomType === 'normal');
+    show('hintTourTest', roomTestMode && roomType === 'tour');
+    paintCreateLabel();
+    paintTestPlayers();
+    document.querySelectorAll('[data-event-tag]').forEach((el) => {
+      el.style.display = roomType === 'tour' ? 'inline-block' : 'none';
+    });
+  }
+
+  function paintTestMode() {
+    const btn = document.getElementById('testModeToggle');
+    if (!btn) return;
+    btn.textContent = roomTestMode ? '测试模式：开启' : '测试模式：关闭';
+    btn.classList.toggle('primary', roomTestMode);
+    btn.setAttribute('aria-pressed', roomTestMode ? 'true' : 'false');
+    paintTestPlayers();
+    paintCreateLabel();
+  }
+
+  // 对局类型整体只在登录后出现；未登录时按普通房直接创建，界面上不出现这一块
+  // 授权不允许的功能不隐藏入口，而是置灰、禁用，点不动。
+  function applyTourVisibility(canUse, viaStaff = false, viaSuper = false) {
+    const logged = hasSession();
+    const allowsTour = licAllows('tournamentRoom');
+    const allowsTest = licAllows('testMode');
+    const allowsPreset = licAllows('stagePreset');
+    tournamentGranted = Boolean(canUse) && allowsTour;
+    document.getElementById('typeCard').style.display = logged ? 'block' : 'none';
+    const tourBtn = document.getElementById('typeTour');
+    const showTour = logged && (canUse || !allowsTour);
+    tourBtn.style.display = showTour ? '' : 'none';
+    tourBtn.disabled = !tournamentGranted;
+    tourBtn.classList.toggle('locked', !tournamentGranted);
+    document.getElementById('typeRow').style.gridTemplateColumns = showTour ? '1fr 1fr' : '1fr';
+    const toggle = document.getElementById('testModeToggle');
+    toggle.style.display = logged && allowsTest ? 'inline-flex' : 'none';
+    const row = document.getElementById('presetRow');
+    const rowTest = document.getElementById('presetRowTest');
+    if (row) row.style.display = allowsPreset ? '' : 'none';
+    if (rowTest) rowTest.style.display = allowsPreset ? '' : 'none';
+    paintTestMode();
+    if (!tournamentGranted && roomType === 'tour') roomType = 'normal';
+    if (!logged) roomType = 'normal';
+    paintType();
+    paintTestMode();
+  }
+
+  document.getElementById('testModeToggle').onclick = () => {
+    roomTestMode = !roomTestMode;
+    paintTestMode();
+    paintType();
+  };
+
+  document.querySelectorAll('.test-opt').forEach((el) => {
+    el.onclick = () => {
+      testPlayerMode = el.dataset.mode;
+      paintTestPlayers();
+    };
+  });
+
+  document.getElementById('typeNormal').onclick = () => { roomType = 'normal'; paintType(); };
+  document.getElementById('typeTour').onclick = () => {
+    if (!licAllows('tournamentRoom')) { ui.toast('当前授权版本不支持赛事房'); return; }
+    if (!tournamentGranted) return;
+    roomType = 'tour'; paintType();
+  };
+
+  async function checkPermission() {
+    try {
+      const t = await api('/api/theme');
+      serverTestMode = Boolean(t.testMode);
+    } catch { serverTestMode = false; }
+
+    // 默认不展示赛事入口，逐项校验通过后才打开
+    applyTourVisibility(false);
+    if (isSuperAdmin) {
+      applyTourVisibility(true, false, true);
+      return;
+    }
+    if (staffToken && staffUser) {
+      applyTourVisibility(true, true);
+      return;
+    }
+    if (!serverTestMode || !adminToken) return;
+    try {
+      const r = await api('/api/werewolf/admin/tournament-permissions/check', { headers: { 'x-admin-token': adminToken } });
+      applyTourVisibility(Boolean(r.granted));
+    } catch { /* 未登录后台或无权限时保持隐藏 */ }
+  }
+
+  async function loadPresets() {
+    if (!licAllows('stagePreset')) return;
+    if (!staffToken && !adminToken) return;
+    try {
+      const headers = staffToken ? { 'x-staff-token': staffToken } : { 'x-admin-token': adminToken };
+      const r = await api('/api/werewolf/admin/stage-presets', { headers });
+      presets = r.presets || [];
+      const options = ['<option value="">默认贴片</option>']
+        .concat(presets.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`))
+        .join('');
+      document.getElementById('presetSelect').innerHTML = options;
+      document.getElementById('presetSelectTest').innerHTML = options;
+    } catch { /* 无预设时保持默认 */ }
+  }
+
+  async function create(body) {
+    const btn = document.getElementById('create');
+    btn.disabled = true;
+    try {
+      const headers = staffToken
+        ? { 'x-staff-token': staffToken }
+        : (adminToken ? { 'x-admin-token': adminToken } : {});
+      const r = await api('/api/werewolf/rooms', { method: 'POST', headers, body: JSON.stringify(body) });
+      vault.set(r.roomId, 'host', r.hostToken);
+      recent.add({ roomId: r.roomId, code: r.code, hostToken: r.hostToken });
+      location.href = `/host/room/${r.roomId}?hostToken=${r.hostToken}`;
+    } catch (e) {
+      ui.toast(e.message);
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById('create').onclick = () => {
+    if (roomType === 'tour' && !licAllows('tournamentRoom')) {
+      ui.toast('当前授权版本不支持赛事房');
+      return;
+    }
+    if (roomTestMode) { createTestRoom(); return; }
+    create({
+      script: chosen,
+      isTournament: roomType === 'tour',
+      isTest: false,
+      userId: adminUser?.id || '',
+      presetId: roomType === 'tour'
+        ? (document.getElementById(roomTestMode ? 'presetSelectTest' : 'presetSelect').value || undefined)
+        : undefined,
+    });
+  };
+
+  async function createTestRoom() {
+    const btn = document.getElementById('create');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/werewolf/test/rooms', {
+        method: 'POST',
+        body: JSON.stringify({
+          script: chosen,
+          mode: testPlayerMode,
+          tournament: roomType === 'tour',
+        }),
+      });
+      vault.set(r.roomId, 'host', r.hostToken);
+      recent.add({ roomId: r.roomId, code: r.code, hostToken: r.hostToken });
+      location.href = `/host/room/${r.roomId}?hostToken=${r.hostToken}`;
+    } catch (e) {
+      ui.toast(e.message);
+      btn.disabled = false;
+    }
+  }
+
+  async function renderRecent() {
+    const list = recent.list();
+    if (!list.length) return;
+    document.getElementById('recentCard').style.display = 'block';
+    const rows = [];
+    const dead = [];
+    for (const item of list) {
+      let view = null;
+      try {
+        const r = await api(`/api/werewolf/rooms/${item.roomId}/state`, { headers: { 'x-host-token': item.hostToken } });
+        view = r.view;
+      } catch { dead.push(item); continue; }
+      const online = (view.seats || []).filter((s) => s.online).length;
+      const ended = view.phase === 'ended';
+      const badges = [
+        `<span class="badge ${ended ? 'end' : 'run'}">${esc(view.phaseLabel)}</span>`,
+        view.isTournament ? '<span class="badge tour">赛事</span>' : '',
+        view.isTest ? '<span class="badge test">测试</span>' : '',
+      ].join(' ');
+      rows.push({ ended, html: `
+        <div class="kv">
+          <span><span class="gold">${esc(item.code)}</span> ${badges} <span class="hint">在线 ${online} 人 · ${fmtTime(view.createdAt || 0)}</span></span>
+          <span class="row" style="gap:6px">
+            <a href="/review/${item.roomId}?token=${item.hostToken}" style="text-decoration:none"><button class="btn sm ghost">复盘</button></a>
+            ${ended ? '' : `<a href="/host/room/${item.roomId}?hostToken=${item.hostToken}" style="text-decoration:none"><button class="btn sm ghost">候场</button></a>
+            <a href="/host/game/${item.roomId}?hostToken=${item.hostToken}" style="text-decoration:none"><button class="btn sm">控场</button></a>`}
+            <button class="btn sm ghost" data-dissolve="${item.roomId}">解散</button>
+          </span>
+        </div>` });
+    }
+    dead.forEach((item) => recent.remove(item.roomId));
+
+    const running = rows.filter((r) => !r.ended);
+    const endedRows = rows.filter((r) => r.ended);
+    const group = (title, list2) => (list2.length
+      ? `<div class="hgroup"><div class="gtitle">${title} <b>${list2.length}</b></div>${list2.map((r) => r.html).join('')}</div>`
+      : '');
+    document.getElementById('recent').innerHTML = group('进行中', running) + group('已结束', endedRows);
+
+    document.querySelectorAll('[data-dissolve]').forEach((b) => {
+      b.onclick = async () => {
+        if (!await ui.confirm('解散这个房间？', '房间与凭据会一并作废，已结束的对局不可恢复。')) return;
+        const item = recent.list().find((x) => x.roomId === b.dataset.dissolve);
+        try {
+          await api(`/api/werewolf/rooms/${b.dataset.dissolve}`, { method: 'DELETE', headers: { 'x-host-token': item.hostToken } });
+          recent.remove(b.dataset.dissolve);
+          vault.del(b.dataset.dissolve, 'host');
+          ui.toast('已解散');
+          renderRecent();
+        } catch (e) { ui.toast(e.message); }
+      };
+    });
+  }
+
+  async function loadGate() {
+    try {
+      const r = await (await fetch('/api/license-gate', { cache: 'no-store' })).json();
+      gateFeatures = r.gate?.features || null;
+      window.__licenseGate = r.gate || null;
+    } catch { gateFeatures = null; }
+  }
+
+  paintType();
+  loadScripts();
+  renderRecent();
+  (async () => {
+    await restoreStaff();
+    await loadGate();
+    await checkPermission();
+    await loadPresets();
+  })();
+</script>
+</body>
+</html>

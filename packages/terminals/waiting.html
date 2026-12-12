@@ -1,0 +1,507 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>等待玩家加入</title>
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<link rel="stylesheet" href="/assets/host-waiting.css?v=20261212a" />
+</head>
+<body data-title="等待玩家加入">
+<div class="shell" id="waitingShell">
+  <div class="waiting-head">
+    <button class="waiting-back" id="backBtn" aria-label="返回">‹</button>
+    <div class="waiting-title">等待玩家加入</div>
+    <div class="waiting-tags">
+      <span class="chip" id="tagTour" style="display:none">赛事房</span>
+      <span class="chip" id="tagTest" style="display:none">测试房</span>
+    </div>
+  </div>
+
+  <div class="card waiting-hero">
+    <div class="waiting-kicker">ROOM CODE</div>
+    <div class="waiting-code" id="code">----</div>
+    <div class="waiting-qr" id="joinQrPreview" style="display:none"></div>
+    <div class="waiting-links">
+      <button class="waiting-link" id="copyRoom">复制房间码</button>
+      <button class="waiting-link" id="copyJoin">复制链接</button>
+      <button class="waiting-link" id="joinQr">放大二维码</button>
+      <button class="waiting-link" id="copyStage" style="display:none">复制贴片链接</button>
+    </div>
+  </div>
+
+  <div class="callbar" id="callBar" style="display:none">
+    <div class="row spread">
+      <div>
+        <div class="hint">赛事叫号</div>
+        <div class="big" id="calledNo">—</div>
+      </div>
+      <div class="row" style="gap:6px">
+        <button class="btn sm" id="callNext">叫下一位</button>
+        <button class="btn sm ghost" id="passSeat">手动放行当前号</button>
+      </div>
+    </div>
+    <div class="hint" id="callHint" style="margin-top:6px"></div>
+  </div>
+
+  <div class="card waiting-seats-card">
+    <div class="waiting-seats-head">
+      <div class="waiting-kicker">SEATS</div>
+      <div class="waiting-count"><span id="filled">0</span>/<span id="total">0</span> 人</div>
+    </div>
+    <div class="waiting-seats" id="seats"></div>
+  </div>
+
+  <div class="mask" id="seatMask" style="display:none">
+    <div class="dialog seat-dialog" id="seatPanel">
+      <div class="seat-dialog-head">
+        <h3 id="panelTitle">座位管理</h3>
+        <button class="seat-x" id="panelClose" aria-label="关闭">×</button>
+      </div>
+      <div id="panelBody"></div>
+    </div>
+  </div>
+
+  <div class="card" id="inviteCard" style="display:none">
+    <h2>待发邀请</h2>
+    <div id="invites" class="col"></div>
+  </div>
+
+  <button class="btn primary block" id="start">开始游戏</button>
+
+  <div class="card" style="margin-top:12px">
+    <h2>对局日志</h2>
+    <div class="log" id="log"></div>
+  </div>
+</div>
+
+<div class="qr-sheet" id="qrMask" style="display:none">
+  <div class="qr-sheet-inner">
+    <div class="qr-sheet-head">
+      <button class="qr-sheet-back" id="qrClose" aria-label="返回">‹</button>
+      <div class="qr-sheet-title" id="qrTitle">房间码</div>
+      <div class="qr-sheet-spacer"></div>
+    </div>
+
+    <div class="qr-sheet-qr"><div id="qrBox"></div></div>
+    <div class="qr-sheet-caption">扫一扫加入房间</div>
+
+    <div class="qr-info-card">
+      <div class="qr-info-main">
+        <div class="qr-info-label">房间码</div>
+        <div class="qr-info-code" id="qrCode">----</div>
+      </div>
+      <button class="qr-info-copy" id="qrCopyCode">复制</button>
+    </div>
+
+    <div class="qr-info-card">
+      <div class="qr-info-main">
+        <div class="qr-info-label">加入链接</div>
+        <div class="qr-info-link" id="qrLink"></div>
+      </div>
+      <button class="qr-info-copy" id="qrCopy">复制</button>
+    </div>
+
+    <div class="qr-actions">
+      <button class="qr-save" id="qrSave">保存到手机</button>
+      <button class="qr-copy-btn" id="qrCopyLink">复制链接</button>
+    </div>
+    <button class="qr-sheet-close" id="qrCloseBottom">关闭</button>
+  </div>
+</div>
+
+<script src="/assets/qrcode-generator.js"></script>
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  const roomId = pathPart(2) || param('room');
+  const hostToken = param('hostToken') || param('token') || vault.get(roomId, 'host');
+  let room = null;
+  let selectedSeat = null;
+  const adminToken = localStorage.getItem('sw:admin') || '';
+  let adminUser = null;
+  try { adminUser = JSON.parse(localStorage.getItem('sw:adminUser') || 'null'); } catch { adminUser = null; }
+  const isSuperAdmin = Boolean(adminToken && adminUser?.role === 'super');
+  let canAssignPlayer = false;
+
+  async function loadAssignPermission() {
+    canAssignPlayer = isSuperAdmin;
+    if (!canAssignPlayer && adminToken) {
+      try {
+        const r = await api('/api/werewolf/admin/tournament-permissions/check', { headers: { 'x-admin-token': adminToken } });
+        canAssignPlayer = Boolean(r.granted);
+      } catch { canAssignPlayer = false; }
+    }
+    if (selectedSeat && !selectedSeat.claimed && document.getElementById('seatMask').style.display !== 'none') {
+      openPanel(selectedSeat.no);
+    }
+  }
+
+  applyTheme();
+  testMode.ready();
+  loadAssignPermission();
+
+  const q = `?hostToken=${hostToken}`;
+  let qrUrl = '';
+
+  function showQr(title, url) {
+    qrUrl = url;
+    const qr = qrcode(0, 'M');
+    qr.addData(url);
+    qr.make();
+    document.getElementById('qrBox').innerHTML = qr.createSvgTag({ cellSize: 8, margin: 8, scalable: true });
+    document.getElementById('qrTitle').textContent = title;
+    document.getElementById('qrCode').textContent = room?.code || '----';
+    document.getElementById('qrLink').textContent = url;
+    document.getElementById('qrMask').style.display = 'block';
+    document.body.style.overflow = 'hidden';
+  }
+  function hideQr() {
+    document.getElementById('qrMask').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+  document.getElementById('qrClose').onclick = hideQr;
+  document.getElementById('qrCloseBottom').onclick = hideQr;
+  document.getElementById('qrCopy').onclick = () => copy(qrUrl);
+  document.getElementById('qrCopyLink').onclick = () => copy(qrUrl);
+  document.getElementById('qrCopyCode').onclick = () => { if (room) copy(room.code); };
+  document.getElementById('qrMask').onclick = (e) => { if (e.target.id === 'qrMask') hideQr(); };
+
+  function saveQrImage() {
+    const svg = document.querySelector('#qrBox svg');
+    if (!svg) { ui.toast('二维码尚未生成'); return; }
+    const sourceSvg = svg.cloneNode(true);
+    sourceSvg.querySelectorAll('path').forEach((node) => node.setAttribute('fill', '#2A1B5E'));
+    const source = new XMLSerializer().serializeToString(sourceSvg);
+    const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+    const objectUrl = URL.createObjectURL(blob);
+    const img = new Image();
+    img.onload = () => {
+      const size = 1080;
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, size, size);
+      ctx.drawImage(img, 0, 0, size, size);
+      URL.revokeObjectURL(objectUrl);
+      const finish = (href) => {
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = `星光狼人杀-房间码-${room?.code || '邀请'}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      };
+      if (canvas.toBlob) {
+        canvas.toBlob((png) => {
+          if (!png) return;
+          const href = URL.createObjectURL(png);
+          finish(href);
+          setTimeout(() => URL.revokeObjectURL(href), 1200);
+        }, 'image/png');
+      } else {
+        finish(canvas.toDataURL('image/png'));
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      ui.toast('保存失败，请长按二维码保存');
+    };
+    img.src = objectUrl;
+  }
+  document.getElementById('qrSave').onclick = saveQrImage;
+
+  let lastInlineQrCode = '';
+  function joinLink() { return room ? `${location.origin}/player/join?code=${encodeURIComponent(room.code)}` : ''; }
+
+  function renderInlineQr() {
+    if (!room?.code || lastInlineQrCode === room.code) return;
+    const qr = qrcode(0, 'M');
+    qr.addData(joinLink());
+    qr.make();
+    document.getElementById('joinQrPreview').innerHTML = qr.createSvgTag({ cellSize: 4, margin: 4, scalable: true });
+    document.getElementById('joinQrPreview').style.display = 'flex';
+    lastInlineQrCode = room.code;
+  }
+
+  function renderWaitSeats() {
+    const el = document.getElementById('seats');
+    el.innerHTML = room.seats.map((s) => {
+      const initial = String(s.nickname || '').trim().slice(0, 1);
+      const avatar = s.avatarUrl
+        ? `<img src="${esc(s.avatarUrl)}" alt="" />`
+        : `<span>${esc(initial || '?')}</span>`;
+      return `
+        <button class="waiting-seat ${s.claimed ? 'is-claimed' : 'is-empty'}" data-seat="${s.no}">
+          <div class="waiting-avatar">${s.claimed ? avatar : ''}</div>
+          <div class="waiting-nick">${s.claimed ? esc(s.nickname || '已入座') : '点击邀请'}</div>
+          <div class="waiting-no">${s.no} 号</div>
+          <span class="waiting-online ${s.online ? 'on' : ''}"></span>
+        </button>`;
+    }).join('');
+    el.querySelectorAll('[data-seat]').forEach((node) => {
+      node.onclick = () => openPanel(Number(node.dataset.seat));
+    });
+  }
+
+  async function load() {
+    try {
+      const r = await api(`/api/werewolf/rooms/${roomId}/state?hostToken=${hostToken}`);
+      room = r.view;
+      render();
+    } catch (e) {
+      ui.toast(e.message);
+    }
+  }
+
+  function render() {
+    document.getElementById('code').textContent = room.code;
+    document.getElementById('filled').textContent = room.seats.filter((s) => s.claimed).length;
+    document.getElementById('total').textContent = room.seats.length;
+    document.getElementById('tagTour').style.display = room.isTournament ? 'inline-flex' : 'none';
+    document.getElementById('copyStage').style.display = room.isTournament ? '' : 'none';
+    document.getElementById('tagTest').style.display = room.isTest ? 'inline-flex' : 'none';
+    document.getElementById('start').disabled = room.phase !== 'waiting';
+    document.getElementById('start').textContent = room.phase === 'waiting' ? '开始游戏' : '已开局，前往控场台';
+
+    renderWaitSeats();
+    renderInlineQr();
+    renderCallBar();
+    document.getElementById('log').innerHTML = room.log.slice().reverse().map((l) => `<div>· ${esc(l.text)}</div>`).join('');
+
+    const invites = room.seats.filter((s) => s.inviteToken);
+    document.getElementById('inviteCard').style.display = invites.length ? 'block' : 'none';
+    document.getElementById('invites').innerHTML = invites.map((s) => `
+      <div class="kv">
+        <span>${s.no} 号 · ${esc(s.nickname)}</span>
+        <span class="row" style="gap:6px">
+          <button class="btn sm" data-copy="${s.inviteToken}">复制链接</button>
+          <button class="btn sm ghost" data-qr="${s.inviteToken}">二维码</button>
+        </span>
+      </div>`).join('');
+    document.querySelectorAll('[data-copy]').forEach((b) => {
+      b.onclick = () => copy(`${location.origin}/player/join?seat=${b.dataset.copy}`);
+    });
+    document.querySelectorAll('[data-qr]').forEach((b) => {
+      b.onclick = () => showQr(`${b.closest('.kv').querySelector('span').textContent} 邀请`, `${location.origin}/player/join?seat=${b.dataset.qr}`);
+    });
+  }
+
+  function renderCallBar() {
+    const bar = document.getElementById('callBar');
+    const active = room.isTournament && room.phase === 'role_confirm';
+    bar.style.display = active ? 'block' : 'none';
+    if (!active) return;
+    const pending = room.confirmPending ?? room.seats.filter((s) => s.claimed && !s.confirmed).length;
+    document.getElementById('calledNo').textContent = room.calledSeat ? `${room.calledSeat} 号请翻牌` : (pending ? '等主持人叫号' : '全部确认完成');
+    const total = (room.callQueue || []).length;
+    document.getElementById('callHint').textContent = `队列 ${total} 人 · 待确认 ${pending} 人${pending ? '（玩家翻牌后自动叫下一位）' : ''}`;
+    document.getElementById('callNext').disabled = pending === 0;
+    document.getElementById('passSeat').disabled = !room.calledSeat;
+  }
+
+  document.getElementById('callNext').onclick = async () => {
+    try {
+      const r = await api(`/api/werewolf/rooms/${roomId}/call-next`, { method: 'POST', headers: { 'x-host-token': hostToken }, body: '{}' });
+      ui.toast(`叫到 ${r.calledSeat} 号`);
+      load();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  document.getElementById('passSeat').onclick = async () => {
+    if (!room?.calledSeat) return;
+    try {
+      await api(`/api/werewolf/rooms/${roomId}/pass-seat/${room.calledSeat}`, { method: 'POST', headers: { 'x-host-token': hostToken }, body: '{}' });
+      ui.toast('已放行');
+      load();
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  function hideSeatPanel() {
+    document.getElementById('seatMask').style.display = 'none';
+    document.body.style.overflow = '';
+  }
+
+  function seatBtn(label, handler, cls = '') {
+    const b = document.createElement('button');
+    b.className = `seat-btn ${cls}`;
+    b.textContent = label;
+    b.onclick = handler;
+    return b;
+  }
+
+  async function createSeatInvite(seat) {
+    const inv = await api(`/api/werewolf/rooms/${roomId}/seats/${seat.no}/seat-invite`, { method: 'POST', headers: { 'x-host-token': hostToken } });
+    copy(inv.url);
+    ui.toast('邀请链接已复制');
+    hideSeatPanel();
+    showQr(`${seat.no} 号邀请`, inv.url);
+    load();
+  }
+
+  async function renameSeatPrompt(seat) {
+    const nick = await ui.prompt(`给 ${seat.no} 号命名`, { value: seat.nickname || '', placeholder: `留空默认 玩家${seat.no}` });
+    if (nick === null) return;
+    const finalNick = String(nick).trim() || `玩家${seat.no}`;
+    await api(`/api/werewolf/rooms/${roomId}/players/${seat.no}/nickname`, { method: 'PATCH', headers: { 'x-host-token': hostToken }, body: JSON.stringify({ nickname: finalNick }) });
+    await load();
+    openPanel(seat.no);
+  }
+
+  function copyInviteText(seat) {
+    const nick = seat.nickname || `玩家${seat.no}`;
+    copy(`【星光狼人杀】${nick}，邀请你加入房间 ${room.code}，入座链接：${joinLink()}`);
+    ui.toast('邀请文字已复制');
+  }
+
+  function openPanel(seatNo) {
+    selectedSeat = room.seats.find((s) => s.no === seatNo);
+    if (!selectedSeat) return;
+    document.getElementById('seatMask').style.display = 'flex';
+    document.body.style.overflow = 'hidden';
+    document.getElementById('panelTitle').textContent = `${selectedSeat.no} 号座位管理`;
+    const body = document.getElementById('panelBody');
+    body.innerHTML = '';
+
+    const initial = String(selectedSeat.nickname || '').trim().slice(0, 1);
+    const avatar = selectedSeat.claimed
+      ? (selectedSeat.avatarUrl
+        ? `<img src="${esc(selectedSeat.avatarUrl)}" alt="" />`
+        : esc(initial || '?'))
+      : '?';
+    const name = selectedSeat.claimed ? (selectedSeat.nickname || `玩家${selectedSeat.no}`) : '空位';
+    const status = selectedSeat.claimed ? (selectedSeat.online ? '在线' : '离线') : '离线';
+    const hero = document.createElement('div');
+    hero.className = 'seat-hero';
+    hero.innerHTML = `
+      <div class="seat-hero-avatar">${avatar}</div>
+      <div class="seat-hero-main">
+        <div class="seat-hero-name">${esc(name)}</div>
+        <div class="seat-hero-status"><span class="seat-dot ${selectedSeat.online ? 'on' : ''}"></span>${status}</div>
+      </div>`;
+    body.appendChild(hero);
+    if (selectedSeat.claimed) {
+      const rename = document.createElement('button');
+      rename.className = 'seat-rename';
+      rename.textContent = '改昵称';
+      rename.onclick = () => renameSeatPrompt(selectedSeat);
+      hero.querySelector('.seat-hero-main').appendChild(rename);
+    }
+
+    if (selectedSeat.claimed && canAssignPlayer) {
+      const section = document.createElement('div');
+      section.className = 'seat-section-title';
+      section.textContent = '选手库';
+      body.appendChild(section);
+      const lib = document.createElement('div');
+      lib.className = 'seat-lib-card';
+      lib.textContent = selectedSeat.tournamentPlayerId
+        ? `已绑定选手：${selectedSeat.tournamentPlayerName || selectedSeat.nickname}`
+        : '该座位尚未绑定选手库选手';
+      body.appendChild(lib);
+      body.appendChild(seatBtn(selectedSeat.tournamentPlayerId ? '更换选手库选手' : '从选手库指定', assignPlayer));
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'seat-actions';
+    if (!selectedSeat.claimed) {
+      actions.appendChild(seatBtn('生成专属邀请', () => createSeatInvite(selectedSeat).catch((e) => ui.toast(e.message)), 'primary'));
+      if (canAssignPlayer) actions.appendChild(seatBtn('从选手库指定', assignPlayer));
+    } else {
+      actions.appendChild(seatBtn('一键复制邀请文字', () => copyInviteText(selectedSeat), 'primary'));
+      actions.appendChild(seatBtn('踢出玩家', async () => {
+        if (!await ui.confirm(`踢出 ${selectedSeat.no} 号玩家？`)) return;
+        try {
+          await api(`/api/werewolf/rooms/${roomId}/players/${selectedSeat.no}/kick`, { method: 'DELETE', headers: { 'x-host-token': hostToken } });
+          hideSeatPanel();
+          load();
+        } catch (e) { ui.toast(e.message); }
+      }, 'danger'));
+      actions.appendChild(seatBtn('换座', async () => {
+        const to = await ui.prompt(`把 ${selectedSeat.no} 号换到哪个座位`, { placeholder: '1-12' });
+        if (!to) return;
+        try {
+          await api(`/api/werewolf/rooms/${roomId}/players/${selectedSeat.no}/seat`, { method: 'PATCH', headers: { 'x-host-token': hostToken }, body: JSON.stringify({ toSeat: Number(to) }) });
+          hideSeatPanel();
+          load();
+        } catch (e) { ui.toast(e.message); }
+      }));
+      if (!selectedSeat.hasPlayerToken) {
+        actions.appendChild(seatBtn('生成专属邀请', () => createSeatInvite(selectedSeat).catch((e) => ui.toast(e.message))));
+      }
+      if (selectedSeat.tournamentPlayerId) {
+        actions.appendChild(seatBtn('发飞书通知', async () => {
+          try {
+            const r = await api(`/api/werewolf/rooms/${roomId}/send-seat-notification`, { method: 'POST', headers: { 'x-host-token': hostToken }, body: JSON.stringify({ seatNo: selectedSeat.no }) });
+            ui.toast(r.status === 'sent' ? '已发送' : `发送失败：${r.error}`);
+          } catch (e) { ui.toast(e.message); }
+        }));
+      }
+      if (room.phase === 'role_confirm' && !selectedSeat.confirmed) {
+        actions.appendChild(seatBtn('代确认身份', async () => {
+          await api(`/api/werewolf/rooms/${roomId}/host-confirm-role/${selectedSeat.no}`, { method: 'POST', headers: { 'x-host-token': hostToken } });
+          ui.toast('已代确认');
+          hideSeatPanel();
+          load();
+        }));
+      }
+    }
+    body.appendChild(actions);
+  }
+
+  async function assignPlayer() {
+    if (!canAssignPlayer || !adminToken) { ui.toast('没有赛事权限，无法从选手库指定'); return; }
+    try {
+      const r = await api('/api/tournament-players?page=1&pageSize=50', { headers: { 'x-admin-token': adminToken } });
+      if (!r.players.length) { ui.toast('选手库为空，请先在数据中心添加选手'); return; }
+      const mask = document.createElement('div');
+      mask.className = 'mask';
+      mask.innerHTML = `<div class="dialog">
+        <h3>选择选手</h3>
+        <div class="col" id="plist" style="max-height:50vh;overflow:auto">
+          ${r.players.map((p) => `<button class="btn sm" data-pid="${p.id}">${esc(p.nickname)} · ${esc(p.account)}</button>`).join('')}
+        </div>
+        <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn ghost" id="pclose">取消</button></div>
+      </div>`;
+      document.body.appendChild(mask);
+      mask.querySelector('#pclose').onclick = () => mask.remove();
+      mask.querySelectorAll('[data-pid]').forEach((b) => {
+        b.onclick = async () => {
+          try {
+            await api(`/api/werewolf/rooms/${roomId}/assign-player`, { method: 'POST', headers: { 'x-host-token': hostToken }, body: JSON.stringify({ seatNo: selectedSeat.no, playerId: b.dataset.pid }) });
+            mask.remove();
+            hideSeatPanel();
+            ui.toast('已指定选手');
+            load();
+          } catch (e) { ui.toast(e.message); }
+        };
+      });
+    } catch (e) { ui.toast(e.message); }
+  }
+
+  document.getElementById('backBtn').onclick = () => { location.href = '/host/create'; };
+  document.getElementById('panelClose').onclick = hideSeatPanel;
+  document.getElementById('seatMask').onclick = (e) => { if (e.target.id === 'seatMask') hideSeatPanel(); };
+  document.getElementById('copyJoin').onclick = () => { if (room) copy(joinLink()); };
+  document.getElementById('joinQr').onclick = () => { if (room) showQr(`房间码 ${room.code}`, joinLink()); };
+  document.getElementById('joinQrPreview').onclick = () => { if (room) showQr(`房间码 ${room.code}`, joinLink()); };
+  document.getElementById('copyStage').onclick = () => copy(`${location.origin}/stage/${roomId}`);
+  document.getElementById('copyRoom').onclick = () => { if (room) copy(room.code); };
+
+  document.getElementById('start').onclick = async () => {
+    if (room.phase !== 'waiting') { location.href = `/host/game/${roomId}?hostToken=${hostToken}`; return; }
+    try {
+      await api(`/api/werewolf/rooms/${roomId}/start`, { method: 'POST', headers: { 'x-host-token': hostToken } });
+      location.href = `/host/game/${roomId}?hostToken=${hostToken}`;
+    } catch (e) { ui.toast(e.message); }
+  };
+
+  load();
+  setInterval(load, 2000);
+  setInterval(() => {
+    api(`/api/werewolf/rooms/${roomId}/host-heartbeat`, { method: 'POST', headers: { 'x-host-token': hostToken } }).catch(() => {});
+  }, 10000);
+</script>
+</body>
+</html>

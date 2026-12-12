@@ -1,0 +1,1076 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#120A33" />
+<title>安装向导</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<style>
+  :root {
+    --ink: #0D0824;
+    --panel: rgba(15, 9, 38, .78);
+    --panel-2: rgba(255, 255, 255, .045);
+    --hair: rgba(167, 159, 208, .19);
+    --gold-soft: rgba(240, 180, 90, .16);
+  }
+  html, body { min-height: 100%; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 82% -12%, rgba(124, 92, 224, .42), transparent 42%),
+      radial-gradient(circle at 8% 18%, rgba(240, 180, 90, .10), transparent 30%),
+      radial-gradient(circle at 50% 100%, rgba(124, 92, 224, .18), transparent 44%),
+      linear-gradient(155deg, #241451 0%, #120A33 48%, #0B0622 100%);
+    background-attachment: fixed;
+    color: var(--text);
+    font-family: var(--font);
+    overflow-x: hidden;
+  }
+  body::before, body::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+  }
+  body::before {
+    opacity: .55;
+    background-image:
+      radial-gradient(1px 1px at 8% 22%, rgba(255,255,255,.55) 50%, transparent 51%),
+      radial-gradient(1px 1px at 19% 64%, rgba(240,180,90,.45) 50%, transparent 51%),
+      radial-gradient(1px 1px at 31% 12%, rgba(255,255,255,.45) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 46% 76%, rgba(255,255,255,.42) 50%, transparent 51%),
+      radial-gradient(1px 1px at 57% 30%, rgba(255,255,255,.5) 50%, transparent 51%),
+      radial-gradient(1px 1px at 71% 9%, rgba(240,180,90,.42) 50%, transparent 51%),
+      radial-gradient(1.5px 1.5px at 84% 56%, rgba(255,255,255,.45) 50%, transparent 51%),
+      radial-gradient(1px 1px at 93% 84%, rgba(255,255,255,.38) 50%, transparent 51%),
+      radial-gradient(1px 1px at 12% 90%, rgba(255,255,255,.35) 50%, transparent 51%),
+      radial-gradient(1px 1px at 66% 92%, rgba(255,255,255,.35) 50%, transparent 51%);
+  }
+  body::after {
+    opacity: .38;
+    background:
+      radial-gradient(circle at 50% 16%, rgba(124,92,224,.16), transparent 40%),
+      repeating-linear-gradient(90deg, transparent 0 118px, rgba(124,92,224,.035) 118px 119px);
+    mask-image: linear-gradient(180deg, rgba(0,0,0,.7), transparent 60%);
+  }
+
+  .install-page { position: relative; z-index: 1; min-height: 100vh; }
+  .install-top {
+    display: flex; align-items: center; justify-content: space-between; gap: 18px;
+    padding: 18px clamp(18px, 4vw, 44px); border-bottom: 1px solid rgba(167,159,208,.12);
+    background: rgba(9, 5, 26, .86);
+  }
+  .install-brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .install-brand img {
+    width: 40px; height: 40px; border-radius: 50%; object-fit: contain;
+    border: 1px solid rgba(240,180,90,.25);
+    filter: drop-shadow(0 0 12px rgba(124,92,224,.55));
+  }
+  .install-brand b { display: block; font-size: 15px; letter-spacing: 2px; font-weight: 600; }
+  .install-brand small { display: block; margin-top: 2px; color: var(--muted); font-size: 9px; letter-spacing: 2.6px; text-transform: uppercase; }
+  .install-top-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; justify-content: flex-end; }
+  .status-pill {
+    display: inline-flex; align-items: center; gap: 7px; padding: 7px 12px; border-radius: 999px;
+    border: 1px solid rgba(167,159,208,.2); background: rgba(255,255,255,.035);
+    color: var(--muted); font-size: 11px; letter-spacing: .5px;
+  }
+  .status-pill i { width: 6px; height: 6px; border-radius: 50%; background: #F0B45A; box-shadow: 0 0 8px rgba(240,180,90,.6); }
+  .status-pill.ok { color: #A8E7C0; border-color: rgba(34,197,94,.32); }
+  .status-pill.ok i { background: #58D68D; box-shadow: 0 0 8px rgba(88,214,141,.55); }
+  .status-pill.lock { color: #F2CC92; border-color: rgba(240,180,90,.35); }
+
+  .install-wrap {
+    width: min(1240px, calc(100% - 36px));
+    margin: 0 auto;
+    padding: 28px 0 34px;
+    display: grid;
+    grid-template-columns: 292px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .rail {
+    position: sticky; top: 24px;
+    padding: 22px 18px 18px; border: 1px solid var(--hair); border-radius: 18px;
+    background: linear-gradient(160deg, rgba(255,255,255,.06), rgba(255,255,255,.025));
+    box-shadow: 0 22px 60px rgba(5,2,18,.22);
+  }
+  .rail .kicker { color: var(--accent); font-size: 9px; letter-spacing: 3px; }
+  .rail h1 { margin: 7px 0 6px; font-family: var(--font-display); font-size: 28px; font-weight: 600; letter-spacing: 5px; }
+  .rail p { margin: 0 0 18px; color: var(--muted); font-size: 11px; line-height: 1.85; }
+  .step-list { display: flex; flex-direction: column; gap: 7px; margin: 0; padding: 0; list-style: none; }
+  .step-item {
+    display: flex; width: 100%; align-items: center; gap: 11px; padding: 10px 9px;
+    border: 1px solid transparent; border-radius: 11px; background: transparent;
+    color: var(--text); text-align: left; cursor: pointer; font-family: var(--font);
+    transition: .18s ease;
+  }
+  .step-item:hover { background: rgba(255,255,255,.04); border-color: rgba(167,159,208,.14); }
+  .step-item.on { border-color: rgba(240,180,90,.28); background: rgba(240,180,90,.07); }
+  .step-item .num {
+    width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center;
+    border: 1px solid rgba(167,159,208,.24); border-radius: 8px;
+    color: var(--muted); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 10px;
+    flex: 0 0 auto;
+  }
+  .step-item.on .num { color: var(--accent); border-color: rgba(240,180,90,.5); background: rgba(240,180,90,.1); }
+  .step-item.done .num { color: #A8E7C0; border-color: rgba(34,197,94,.33); }
+  .step-item span b { display: block; font-size: 12px; font-weight: 500; letter-spacing: .5px; }
+  .step-item span small { display: block; margin-top: 1px; color: var(--muted); font-size: 9px; letter-spacing: 1.3px; }
+  .step-item.on span b { color: var(--accent); }
+  .rail-meta { margin-top: 19px; padding-top: 14px; border-top: 1px solid rgba(167,159,208,.14); color: var(--muted); font-size: 10px; line-height: 1.85; }
+  .rail-meta b { color: var(--text); font-weight: 500; }
+  .rail-meta .mini { display: flex; justify-content: space-between; gap: 10px; }
+  .rail-foot { margin-top: 16px; color: rgba(167,159,208,.58); font-size: 9px; letter-spacing: .4px; }
+
+  .panel {
+    min-height: 650px; padding: clamp(22px, 3vw, 34px);
+    border: 1px solid rgba(167,159,208,.2); border-radius: 20px;
+    background: linear-gradient(160deg, rgba(19, 12, 48, .88), rgba(10, 6, 28, .78));
+    box-shadow: 0 30px 90px rgba(3,1,12,.32), inset 0 1px 0 rgba(255,255,255,.04);
+    position: relative; overflow: hidden;
+  }
+  .panel::before {
+    content: ""; position: absolute; width: 240px; height: 240px; right: -120px; top: -120px;
+    border-radius: 50%; background: rgba(240,180,90,.10); filter: blur(60px); pointer-events: none;
+  }
+  .panel > * { position: relative; z-index: 1; }
+
+  .loading { min-height: 520px; display: grid; place-items: center; text-align: center; color: var(--muted); }
+  .loading .spinner {
+    width: 38px; height: 38px; margin: 0 auto 15px; border-radius: 50%;
+    border: 2px solid rgba(240,180,90,.18); border-top-color: var(--accent);
+    animation: spin .9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .wizard-head { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; padding-bottom: 21px; border-bottom: 1px solid rgba(167,159,208,.14); }
+  .wizard-head .eyebrow, .locked-head .eyebrow, .success-head .eyebrow {
+    display: block; color: var(--accent); font-size: 9px; letter-spacing: 3px; margin-bottom: 6px;
+  }
+  .wizard-head h2, .locked-head h2 { margin: 0 0 6px; font-family: var(--font-display); font-size: clamp(25px, 3.1vw, 34px); letter-spacing: 3px; font-weight: 600; }
+  .wizard-head p, .locked-head p { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.8; max-width: 620px; }
+  .wizard-head .head-mark { color: rgba(240,180,90,.4); font-family: ui-monospace, monospace; font-size: 13px; white-space: nowrap; padding-top: 3px; }
+  .wizard-head .head-mark b { color: var(--accent); font-size: 22px; font-weight: 500; }
+
+  .mode-banner {
+    display: none; margin-top: 16px; padding: 12px 14px; border-radius: 11px;
+    border: 1px solid rgba(240,180,90,.32); background: rgba(240,180,90,.08);
+    color: #F2CC92; font-size: 11px; line-height: 1.75;
+  }
+  .mode-banner.show { display: block; }
+
+  .panel-body { padding-top: 22px; }
+  .wizard-panel { display: none; animation: rise .28s ease both; }
+  .wizard-panel.on { display: block; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .hero-line { margin: 0 0 18px; font-family: var(--font-display); font-size: clamp(29px, 4vw, 45px); line-height: 1.3; letter-spacing: 4px; }
+  .hero-line em { color: var(--accent); font-style: normal; }
+  .lead { margin: 0 0 20px; color: var(--muted); font-size: 12px; line-height: 1.9; max-width: 740px; }
+  .feature-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 19px 0; }
+  .feature {
+    padding: 14px 14px 13px; border: 1px solid rgba(167,159,208,.16); border-radius: 13px;
+    background: rgba(255,255,255,.035);
+  }
+  .feature .idx { color: var(--accent); font-size: 9px; letter-spacing: 1.8px; }
+  .feature b { display: block; margin: 9px 0 4px; font-size: 13px; font-weight: 500; }
+  .feature small { color: var(--muted); font-size: 10px; line-height: 1.75; }
+  .notice {
+    display: flex; gap: 10px; padding: 12px 13px; margin: 16px 0;
+    border: 1px solid rgba(124,92,224,.25); border-radius: 11px; background: rgba(124,92,224,.08);
+    color: var(--muted); font-size: 10px; line-height: 1.8;
+  }
+  .notice b { color: var(--text); font-weight: 500; }
+  .notice .icon { color: var(--accent); font-size: 16px; line-height: 1.4; }
+
+  .agreement { display: flex; align-items: flex-start; gap: 10px; margin: 20px 0 18px; padding: 14px; border: 1px solid rgba(240,180,90,.22); border-radius: 12px; background: rgba(240,180,90,.055); cursor: pointer; }
+  .agreement input { width: 17px; height: 17px; accent-color: var(--accent); margin-top: 1px; flex: 0 0 auto; }
+  .agreement span { color: var(--muted); font-size: 10px; line-height: 1.85; }
+  .agreement b { color: #F2CC92; font-weight: 500; }
+
+  .actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; margin-top: 22px; }
+  .actions .right { margin-left: auto; display: flex; gap: 9px; flex-wrap: wrap; }
+  .actions .btn, .link-btn { min-height: 38px; }
+  .link-btn { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); text-decoration: none; font-size: 11px; border-bottom: 1px dashed rgba(167,159,208,.35); padding-bottom: 3px; }
+  .link-btn:hover { color: var(--accent); border-color: var(--accent); }
+  .wizard-error { display: none; margin: 13px 0 0; padding: 10px 12px; border-radius: 9px; border: 1px solid rgba(192,57,43,.4); background: rgba(192,57,43,.12); color: #FFB3A6; font-size: 11px; line-height: 1.7; }
+  .wizard-error.show { display: block; }
+
+  .checklist { display: flex; flex-direction: column; gap: 8px; }
+  .check-row {
+    display: grid; grid-template-columns: 31px minmax(0,1fr) auto; align-items: center; gap: 11px;
+    padding: 11px 13px; border: 1px solid rgba(167,159,208,.15); border-radius: 11px;
+    background: rgba(255,255,255,.028);
+  }
+  .check-row .mark {
+    width: 27px; height: 27px; display: grid; place-items: center; border-radius: 50%;
+    font-size: 12px; border: 1px solid rgba(167,159,208,.22); color: var(--muted);
+  }
+  .check-row.ok .mark { color: #A8E7C0; border-color: rgba(34,197,94,.35); background: rgba(34,197,94,.1); }
+  .check-row.bad .mark { color: #FFB3A6; border-color: rgba(192,57,43,.38); background: rgba(192,57,43,.1); }
+  .check-row b { display: block; font-size: 12px; font-weight: 500; }
+  .check-row small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+  .check-row em { color: var(--muted); font-size: 10px; font-style: normal; text-align: right; white-space: nowrap; }
+  .check-row.ok em { color: #A8E7C0; }
+  .check-row.bad em { color: #FFB3A6; }
+  .check-summary { display: flex; align-items: center; gap: 10px; margin-top: 15px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,.03); color: var(--muted); font-size: 10px; }
+  .check-summary b { color: var(--text); }
+
+  .summary-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0 0 14px; }
+  .summary-card { padding: 13px; border: 1px solid rgba(167,159,208,.16); border-radius: 12px; background: rgba(255,255,255,.03); min-height: 76px; }
+  .summary-card span { display: block; color: var(--muted); font-size: 9px; letter-spacing: 1.2px; }
+  .summary-card b { display: block; margin-top: 5px; font-size: 14px; font-weight: 500; letter-spacing: .3px; word-break: break-all; }
+  .summary-card small { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+  .summary-card.gold b { color: var(--accent); }
+  .count-strip { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; margin: 4px 0 18px; }
+  .count-strip .chip { color: var(--muted); }
+  .count-strip .chip b { color: var(--text); font-weight: 500; }
+  .db-note { margin: 0 0 16px; padding: 10px 12px; border-left: 2px solid rgba(240,180,90,.55); background: rgba(240,180,90,.05); color: var(--muted); font-size: 10px; line-height: 1.8; }
+  .db-test-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 16px 0 16px; }
+  .db-test-row #dbTestState { color: var(--muted); font-size: 10px; }
+
+  .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; }
+  .field { display: flex; flex-direction: column; gap: 6px; color: var(--muted); font-size: 10px; }
+  .field.full { grid-column: 1 / -1; }
+  .field input {
+    width: 100%; color: var(--text); font-family: var(--font); font-size: 13px;
+    background: rgba(0,0,0,.28); border: 1px solid rgba(124,92,224,.38); border-radius: 10px; padding: 11px 12px;
+  }
+  .field input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(240,180,90,.11); }
+  .field small { color: rgba(167,159,208,.7); font-size: 9px; line-height: 1.6; }
+  .admin-existing { display: flex; align-items: center; gap: 12px; padding: 15px; border: 1px solid rgba(34,197,94,.22); border-radius: 12px; background: rgba(34,197,94,.06); }
+  .admin-existing .avatar { width: 42px; height: 42px; display: grid; place-items: center; border-radius: 50%; background: rgba(34,197,94,.13); color: #A8E7C0; border: 1px solid rgba(34,197,94,.3); font-size: 17px; }
+  .admin-existing b { display: block; font-size: 12px; font-weight: 500; }
+  .admin-existing small { display: block; margin-top: 2px; color: var(--muted); font-size: 10px; }
+  .password-meter { height: 3px; border-radius: 2px; background: rgba(167,159,208,.18); overflow: hidden; }
+  .password-meter i { display: block; width: 0; height: 100%; background: var(--accent); transition: .2s; }
+  .password-hint { display: flex; justify-content: space-between; gap: 10px; }
+
+  .lock-summary { display: grid; gap: 8px; margin: 16px 0; }
+  .lock-point { display: flex; gap: 10px; padding: 10px 12px; border: 1px solid rgba(167,159,208,.14); border-radius: 10px; background: rgba(255,255,255,.028); color: var(--muted); font-size: 10px; line-height: 1.7; }
+  .lock-point span { color: var(--accent); font-family: ui-monospace, monospace; font-size: 10px; }
+
+  .locked-shell { min-height: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .seal {
+    width: 122px; height: 122px; margin: 0 auto 22px; border-radius: 50%;
+    border: 1px solid rgba(240,180,90,.5); box-shadow: inset 0 0 0 8px rgba(240,180,90,.045), 0 0 45px rgba(240,180,90,.11);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--accent);
+    transform: rotate(-8deg); background: radial-gradient(circle, rgba(240,180,90,.12), transparent 68%);
+  }
+  .seal span { font-size: 9px; letter-spacing: 2.3px; }
+  .seal b { margin: 5px 0 3px; font-family: var(--font-display); font-size: 22px; letter-spacing: 3px; }
+  .locked-head { text-align: center; }
+  .locked-head p { margin-left: auto; margin-right: auto; }
+  .lock-meta { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 24px auto 20px; max-width: 720px; }
+  .lock-meta div { padding: 12px; border: 1px solid rgba(167,159,208,.15); border-radius: 10px; background: rgba(255,255,255,.028); text-align: left; }
+  .lock-meta span { display: block; color: var(--muted); font-size: 9px; letter-spacing: 1px; }
+  .lock-meta b { display: block; margin-top: 4px; font-size: 11px; font-weight: 500; word-break: break-all; }
+  .lock-actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; }
+  .unlock-box { max-width: 430px; margin: 22px auto 0; padding: 15px; border: 1px solid rgba(167,159,208,.16); border-radius: 12px; background: rgba(255,255,255,.028); }
+  .unlock-box .unlock-line { display: flex; gap: 8px; }
+  .unlock-box input { flex: 1; min-width: 0; width: auto; color: var(--text); background: rgba(0,0,0,.28); border: 1px solid rgba(124,92,224,.38); border-radius: 9px; padding: 9px 10px; font-family: ui-monospace, monospace; font-size: 11px; }
+  .unlock-box input:focus { outline: none; border-color: var(--accent); }
+  .unlock-msg { margin: 9px 0 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+  .unlock-msg.bad { color: #FFB3A6; }
+  .unlock-msg.good { color: #A8E7C0; }
+  .corrupted {
+    margin: 17px auto 0; max-width: 640px; padding: 12px; border: 1px solid rgba(192,57,43,.42); border-radius: 10px;
+    background: rgba(192,57,43,.11); color: #FFB3A6; font-size: 10px; line-height: 1.8; text-align: left;
+  }
+
+  .success-shell { min-height: 560px; display: flex; flex-direction: column; justify-content: center; }
+  .success-icon {
+    width: 82px; height: 82px; margin: 0 auto 18px; display: grid; place-items: center; border-radius: 50%;
+    border: 1px solid rgba(34,197,94,.5); color: #A8E7C0; font-size: 30px;
+    background: radial-gradient(circle, rgba(34,197,94,.15), transparent 68%);
+    box-shadow: 0 0 36px rgba(34,197,94,.14);
+  }
+  .success-head { text-align: center; }
+  .success-head h2 { margin: 0 0 7px; font-family: var(--font-display); font-size: clamp(27px, 3.4vw, 36px); letter-spacing: 3px; }
+  .success-head p { margin: 0 auto; color: var(--muted); font-size: 11px; line-height: 1.8; max-width: 640px; }
+  .key-card { max-width: 680px; margin: 23px auto 0; padding: 16px; border: 1px solid rgba(240,180,90,.36); border-radius: 13px; background: rgba(240,180,90,.065); text-align: left; }
+  .key-card .key-label { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: #F2CC92; font-size: 9px; letter-spacing: 1.8px; }
+  .key-card code { display: block; margin-top: 10px; color: var(--accent); font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 14px; letter-spacing: .5px; word-break: break-all; }
+  .key-card .key-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 11px; }
+  .key-warning { margin: 10px 0 0; color: #FFB3A6; font-size: 10px; line-height: 1.75; }
+  .result-meta { max-width: 680px; margin: 14px auto 0; display: flex; justify-content: center; gap: 7px; flex-wrap: wrap; }
+  .success-actions { display: flex; justify-content: center; gap: 9px; flex-wrap: wrap; margin-top: 24px; }
+  .success-actions .btn { min-height: 40px; }
+
+  /* avoid cramped CMS form on narrow screens */
+  @media (max-width: 980px) {
+    .install-wrap { grid-template-columns: 1fr; width: min(760px, calc(100% - 30px)); }
+    .rail { position: static; }
+    .rail p { margin-bottom: 12px; }
+    .step-list { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+    .step-item { flex-direction: column; align-items: flex-start; padding: 9px 8px; gap: 5px; }
+    .step-item span b { font-size: 10px; white-space: nowrap; }
+    .step-item span small { display: none; }
+    .rail-meta { margin-top: 12px; padding-top: 10px; }
+    .rail-foot { display: none; }
+    .panel { min-height: 620px; }
+  }
+  @media (max-width: 760px) {
+    .install-top { padding: 14px 16px; flex-wrap: wrap; row-gap: 9px; }
+    .install-top-actions { gap: 7px; }
+    .install-brand b { font-size: 13px; letter-spacing: 1px; }
+    .install-brand small { font-size: 8px; letter-spacing: 1.6px; }
+    .install-wrap { padding-top: 16px; gap: 13px; }
+    .rail { padding: 16px 13px 13px; }
+    .rail h1 { font-size: 24px; }
+    .rail p { display: none; }
+    .panel { padding: 18px 15px 20px; border-radius: 16px; min-height: 560px; }
+    .wizard-head .head-mark { display: none; }
+    .feature-grid { grid-template-columns: 1fr; }
+    .summary-grid, .form-grid, .lock-meta { grid-template-columns: 1fr; }
+    .check-row { grid-template-columns: 28px minmax(0,1fr); }
+    .check-row em { grid-column: 2; text-align: left; }
+    .actions .right { margin-left: 0; width: 100%; }
+    .actions .right .btn { flex: 1; }
+    .locked-shell, .success-shell { min-height: 0; padding: 24px 0; }
+    .seal { width: 100px; height: 100px; }
+    .key-card code { font-size: 12px; }
+  }
+  @media (max-width: 430px) {
+    .install-top { padding: 12px 14px; align-items: flex-start; }
+    .install-brand img { width: 34px; height: 34px; }
+    .install-top-actions { width: 100%; justify-content: flex-start; }
+    .install-top-actions .status-pill { padding: 5px 9px; font-size: 10px; }
+    .step-item .num { width: 24px; height: 24px; font-size: 9px; }
+    .step-item span b { font-size: 9px; }
+    .unlock-line { flex-direction: column; }
+    .unlock-line .btn { width: 100%; }
+  }
+</style>
+</head>
+<body data-title="安装向导">
+<div class="install-page">
+  <header class="install-top">
+    <div class="install-brand">
+      <img data-brand-mark src="/assets/brand/mark-512.png" alt="标识" />
+      <div>
+        <b data-brand>星光狼人杀</b>
+        <small>INSTALLER · EDGE / 01</small>
+      </div>
+    </div>
+    <div class="install-top-actions">
+      <span class="status-pill" id="topStatus"><i></i><span>检测中</span></span>
+    </div>
+  </header>
+
+  <div class="install-wrap">
+    <aside class="rail">
+      <div class="kicker">SYSTEM BOOTSTRAP</div>
+      <h1>安装控制台</h1>
+      <p>一次把运行环境、数据存储、超级管理员和安装锁配置到位。安装页只负责首次部署与维护，不对外展示开发入口。</p>
+      <ol class="step-list" id="stepNav">
+        <li><button class="step-item on" data-step="0" type="button"><span class="num">01</span><span><b>欢迎安装</b><small>WELCOME</small></span></button></li>
+        <li><button class="step-item" data-step="1" type="button"><span class="num">02</span><span><b>环境检测</b><small>ENVIRONMENT</small></span></button></li>
+        <li><button class="step-item" data-step="2" type="button"><span class="num">03</span><span><b>数据存储</b><small>DATABASE</small></span></button></li>
+        <li><button class="step-item" data-step="3" type="button"><span class="num">04</span><span><b>超级管理员</b><small>ACCOUNT</small></span></button></li>
+        <li><button class="step-item" data-step="4" type="button"><span class="num">05</span><span><b>安装锁</b><small>INSTALL LOCK</small></span></button></li>
+      </ol>
+      <div class="rail-meta" id="railMeta">
+        <div class="mini"><span>存储</span><b id="railStorage">检测中</b></div>
+        <div class="mini"><span>安装状态</span><b id="railInstall">未安装</b></div>
+        <div class="mini"><span>产品版本</span><b id="railVersion">v0.2.0</b></div>
+      </div>
+      <div class="rail-foot">star-werewolf · MIT License<br />辽宁神音科技有限公司</div>
+    </aside>
+
+    <main class="panel">
+      <div class="loading" id="loading">
+        <div>
+          <div class="spinner"></div>
+          <div>正在读取安装环境…</div>
+        </div>
+      </div>
+
+      <div id="lockedView" style="display:none">
+        <div class="locked-shell">
+          <div class="seal"><span>INSTALL</span><b>LOCKED</b></div>
+          <div class="locked-head">
+            <span class="eyebrow">INSTALLATION SEALED</span>
+            <h2>系统已安装并上锁</h2>
+            <p id="lockedReason">当前实例已经完成安装。安装页只读展示状态；如需修复，请使用安装锁口令临时解锁。</p>
+          </div>
+          <div class="corrupted" id="corruptedNote" style="display:none"></div>
+          <div class="lock-meta" id="lockedMeta"></div>
+          <div class="lock-actions">
+            <a class="btn primary" href="/DB">进入数据中心</a>
+          </div>
+          <div class="unlock-box" id="unlockBox">
+            <div class="unlock-line">
+              <input id="unlockKey" type="password" autocomplete="off" placeholder="输入安装锁口令，进入维护模式" />
+              <button class="btn ghost" id="unlockBtn" type="button">临时解锁</button>
+            </div>
+            <div class="unlock-msg" id="unlockMsg">维护模式有效期 10 分钟；连续 5 次错误将封禁 15 分钟。</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="wizard" style="display:none">
+        <div class="wizard-head">
+          <div>
+            <span class="eyebrow" id="stepEyebrow">STEP 01 / WELCOME</span>
+            <h2 id="stepTitle">开始安装</h2>
+            <p id="stepSub">先确认这台机器的运行状态，再把管理员账号和安装锁一次性配置好。</p>
+          </div>
+          <div class="head-mark">STAR<br /><b id="headStep">01</b></div>
+        </div>
+        <div class="mode-banner" id="modeBanner">维护模式已解锁：<b>仅临时允许重新运行安装向导</b>，请谨慎操作。安装完成后安装锁会重新密封。</div>
+        <div class="panel-body">
+          <section class="wizard-panel on" data-panel="0">
+            <p class="hero-line">把一局游戏，<br />装进<em>一台机器</em>。</p>
+            <p class="lead">这是一个现场版 Node 单进程应用。安装向导只处理首次部署：环境检测、存储就绪、超级管理员、安装锁。安装完成后，所有运营与赛事数据都在数据中心完成。</p>
+            <div class="feature-grid">
+              <div class="feature"><span class="idx">01 / CORE</span><b>一套内核</b><small>房间、身份、夜间行动、投票、复盘，现场链路同源。</small></div>
+              <div class="feature"><span class="idx">02 / DATA</span><b>数据先行</b><small>MySQL 优先，JSON 兜底；敏感字段以密文落盘。</small></div>
+              <div class="feature"><span class="idx">03 / LOCK</span><b>安装锁</b><small>完成即上锁，避免误重装；维护需口令临时解锁。</small></div>
+            </div>
+            <div class="notice">
+              <span class="icon">◈</span>
+              <div><b>安装前请确认：</b>数据库可由本机访问，账号具备建表权限；数据目录可写；Node.js 版本为 20 或更高。安装过程不会清空既有赛事数据。</div>
+            </div>
+            <label class="agreement">
+              <input id="acceptLicense" type="checkbox" />
+              <span>我已阅读并同意 <b>MIT License</b>，并理解安装完成后会写入 <b>data/install.lock</b>。安装锁口令只显示一次，遗失后需联系开发者处理。</span>
+            </label>
+            <div class="actions">
+              <div class="right">
+                <button class="btn primary" id="startBtn" type="button" disabled>开始安装 →</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="wizard-panel" data-panel="1">
+            <p class="lead">检测结果实时读取当前进程环境，不写入数据库口令。标红的项目需要在服务器侧修复后重新检测。</p>
+            <div class="checklist" id="envChecks"></div>
+            <div class="check-summary" id="envSummary"></div>
+            <div class="actions">
+              <div class="right">
+                <button class="btn ghost" id="recheckBtn" type="button">重新检测</button>
+                <button class="btn primary" id="envNext" type="button">下一步：数据存储 →</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="wizard-panel" data-panel="2">
+            <p class="lead">填写 MySQL 连接信息。即使环境检测已经能连库，也需要在本步骤确认一次连接，确保保存的配置属于本次部署。系统会验证账号密码，连接成功后自动创建缺失的业务表；密码只以密文保存在服务器本地配置中。</p>
+            <div class="form-grid" id="dbForm">
+              <label class="field"><span>数据库地址</span><input id="dbHost" autocomplete="off" placeholder="127.0.0.1" maxlength="128" /></label>
+              <label class="field"><span>端口</span><input id="dbPort" inputmode="numeric" autocomplete="off" placeholder="3306" maxlength="5" /></label>
+              <label class="field"><span>数据库名</span><input id="dbName" autocomplete="off" placeholder="star_werewolf" maxlength="64" /></label>
+              <label class="field"><span>数据库账号</span><input id="dbUser" autocomplete="username" placeholder="star_werewolf" maxlength="64" /></label>
+              <label class="field"><span>数据库密码</span><input id="dbPassword" type="password" autocomplete="new-password" placeholder="输入数据库密码" maxlength="256" /></label>
+              <label class="field"><span>数据表前缀</span><input id="dbPrefix" autocomplete="off" placeholder="sw_" maxlength="32" /></label>
+            </div>
+            <div class="db-test-row">
+              <button class="btn ghost" id="dbTestBtn" type="button">测试连接并创建数据表</button>
+              <span id="dbTestState">尚未测试当前连接</span>
+            </div>
+            <div class="summary-grid" id="dbSummary"></div>
+            <div class="count-strip" id="dbCounts"></div>
+            <div class="db-note">连接成功后会自动创建缺失的业务表；数据库不存在时，如果账号有建库权限也会一并创建。安装锁写入后，数据库配置不会再对外显示。</div>
+            <div class="wizard-error" id="dbError"></div>
+            <div class="checklist" id="dbChecks"></div>
+            <div class="actions">
+              <button class="btn ghost" data-back="1" type="button">← 环境检测</button>
+              <div class="right">
+                <button class="btn primary" id="dbNext" type="button" disabled>下一步：超级管理员 →</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="wizard-panel" data-panel="3">
+            <p class="lead">首次安装需要一个超级管理员账号。该账号拥有系统管理和 CMS 配置权限；已有管理员时沿用现有账号，不覆盖密码。</p>
+            <div id="adminExisting" class="admin-existing" style="display:none"></div>
+            <div class="form-grid" id="adminForm">
+              <label class="field"><span>管理员账号</span><input id="adminUser" autocomplete="username" placeholder="3-48 位字母、数字、下划线" maxlength="48" /></label>
+              <label class="field"><span>显示名称（可选）</span><input id="adminNick" autocomplete="nickname" placeholder="例如：赛事主理人" maxlength="30" /></label>
+              <label class="field full"><span>管理员密码</span><input id="adminPass" type="password" autocomplete="new-password" placeholder="至少 8 位，包含字母与数字" /></label>
+              <div class="field full" style="gap:4px">
+                <div class="password-meter"><i id="passMeter"></i></div>
+                <div class="password-hint"><small>密码强度</small><small id="passHint">等待输入</small></div>
+              </div>
+              <label class="field full"><span>确认密码</span><input id="adminPass2" type="password" autocomplete="new-password" placeholder="再次输入管理员密码" /></label>
+            </div>
+            <div class="wizard-error" id="adminError"></div>
+            <div class="actions">
+              <button class="btn ghost" data-back="2" type="button">← 数据存储</button>
+              <div class="right">
+                <button class="btn primary" id="adminNext" type="button">下一步：安装锁 →</button>
+              </div>
+            </div>
+          </section>
+
+          <section class="wizard-panel" data-panel="4">
+            <p class="lead">最后一步会创建管理员（如尚不存在）、写入安装锁并生成一次性安装锁口令。安装完成后，<b>再打开 /install 只会看到已锁状态</b>。</p>
+            <div class="lock-summary">
+              <div class="lock-point"><span>01</span><div>写入 <b>data/install.lock</b>，记录安装实例、版本、存储指纹和管理员状态。</div></div>
+              <div class="lock-point"><span>02</span><div>生成一次性安装锁口令，只在完成页显示一次；服务端仅保存其 SHA-256 摘要。</div></div>
+              <div class="lock-point"><span>03</span><div>安装页随即锁定；重新运行安装向导必须在 10 分钟维护窗口内完成。</div></div>
+            </div>
+            <div class="wizard-error" id="installError"></div>
+            <div class="actions">
+              <button class="btn ghost" data-back="3" type="button">← 超级管理员</button>
+              <div class="right">
+                <button class="btn primary" id="installBtn" type="button">安装并上锁</button>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div id="successView" style="display:none">
+        <div class="success-shell">
+          <div class="success-icon">✓</div>
+          <div class="success-head">
+            <span class="eyebrow">INSTALLATION COMPLETE</span>
+            <h2>安装完成</h2>
+            <p>系统已写入安装锁。请先保存下面的安装锁口令，再进入数据中心。</p>
+          </div>
+          <div class="key-card">
+            <div class="key-label"><span>INSTALL LOCK KEY · 仅显示一次</span><span id="keyTime"></span></div>
+            <code id="installKeyOutput">—</code>
+            <div class="key-actions">
+              <button class="btn sm ghost" id="copyKeyBtn" type="button">复制安装锁口令</button>
+              <button class="btn sm ghost" id="copyCredentialBtn" type="button">复制安装凭证</button>
+            </div>
+            <p class="key-warning">关闭此页面后将无法再次查看。遗失口令时，需要由开发者根据安装记录协助恢复。</p>
+          </div>
+          <div class="result-meta" id="resultMeta"></div>
+          <div class="success-actions">
+            <a class="btn primary" href="/DB">进入数据中心</a>
+            <a class="btn ghost" href="/install">查看安装锁</a>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+(() => {
+  const steps = [
+    { eyebrow: 'STEP 01 / WELCOME', title: '开始安装', sub: '先确认这台机器的运行状态，再把管理员账号和安装锁一次性配置好。' },
+    { eyebrow: 'STEP 02 / ENVIRONMENT', title: '环境检测', sub: '逐项确认 Node、数据目录、加密密钥、数据库和业务表。' },
+    { eyebrow: 'STEP 03 / DATABASE', title: '数据存储', sub: '填写 MySQL 账号密码，连接成功后自动创建业务表。' },
+    { eyebrow: 'STEP 04 / ACCOUNT', title: '超级管理员', sub: '创建一个拥有全部后台权限的初始账号。' },
+    { eyebrow: 'STEP 05 / INSTALL LOCK', title: '安装锁', sub: '写入安装锁并生成一次性口令，完成后禁止重复安装。' },
+  ];
+  const state = {
+    status: null,
+    step: 0,
+    agreed: false,
+    token: sessionStorage.getItem('sw:installUnlock') || '',
+    result: null,
+    busy: false,
+    dbBusy: false,
+    dbDirty: false,
+    dbReady: false,
+    dbFormInitialized: false,
+  };
+
+  const $ = (id) => document.getElementById(id);
+  const escapeHtml = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const num = (n) => String(n).padStart(2, '0');
+
+  async function request(path, options = {}) {
+    const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
+    if (state.token) headers['x-install-token'] = state.token;
+    const response = await fetch(path, { ...options, headers });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      const error = new Error(data.error || `请求失败（${response.status}）`);
+      error.status = response.status;
+      error.data = data;
+      throw error;
+    }
+    return data;
+  }
+
+  function setTopStatus(text, kind = '') {
+    const el = $('topStatus');
+    if (!el) return;
+    el.className = `status-pill ${kind}`.trim();
+    el.innerHTML = `<i></i><span>${escapeHtml(text)}</span>`;
+  }
+
+  function renderRail() {
+    const status = state.status;
+    $('railStorage').textContent = status?.storage?.label || '检测中';
+    $('railInstall').textContent = status?.sealed ? '已安装 · 已上锁' : (status?.installed ? '已安装' : '未安装');
+    $('railVersion').textContent = `v${status?.product?.version || '0.2.0'}`;
+    document.querySelectorAll('.step-item').forEach((el) => {
+      const step = Number(el.dataset.step || 0);
+      el.classList.toggle('on', step === state.step);
+      el.classList.toggle('done', step < state.step);
+    });
+  }
+
+  function renderChecks() {
+    const status = state.status;
+    const checks = status?.checks || [];
+    $('envChecks').innerHTML = checks.map((item) => `
+      <div class="check-row ${item.ok ? 'ok' : 'bad'}">
+        <span class="mark">${item.ok ? '✓' : '!'}</span>
+        <div><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.detail)}</small></div>
+        <em>${escapeHtml(item.value)}</em>
+      </div>`).join('');
+    const failed = checks.filter((item) => !item.ok);
+    const blocking = failed.filter((item) => !['database', 'tables'].includes(item.key));
+    $('envSummary').innerHTML = failed.length
+      ? `<span class="gold">!</span><div><b>${failed.length} 项需要处理</b><br />${escapeHtml(failed.map((x) => x.label).join('、'))}。${blocking.length ? '修复后重新检测。' : '数据库连接项可以在下一步填写账号密码后修复。'}</div>`
+      : `<span class="gold">✓</span><div><b>${checks.length} 项检测全部通过</b><br />运行环境、落盘和存储已经就绪，可以继续。</div>`;
+    $('envNext').disabled = blocking.length > 0;
+    $('dbNext').disabled = !state.dbReady;
+    $('startBtn').disabled = !state.agreed;
+  }
+
+  function setDbInput(id, value) {
+    const el = $(id);
+    if (el && !el.value) el.value = value == null ? '' : String(value);
+  }
+
+  function renderDatabase() {
+    const status = state.status || {};
+    const storage = status.storage || {};
+    const counts = status.counts || {};
+    if (!state.dbFormInitialized) {
+      setDbInput('dbHost', storage.host || '127.0.0.1');
+      setDbInput('dbPort', storage.port || '3306');
+      setDbInput('dbName', storage.database || 'star_werewolf');
+      setDbInput('dbUser', storage.user || 'star_werewolf');
+      setDbInput('dbPrefix', storage.prefix || 'sw_');
+      state.dbFormInitialized = true;
+    }
+    $('dbSummary').innerHTML = [
+      `<div class="summary-card gold"><span>STORAGE ENGINE</span><b>MySQL</b><small>${escapeHtml(storage.detail || '填写连接信息后创建业务表')}</small></div>`,
+      `<div class="summary-card"><span>HOST / PORT</span><b>${escapeHtml(storage.host || $('dbHost').value || '—')}${(storage.port || $('dbPort').value) ? ':' + escapeHtml(storage.port || $('dbPort').value) : ''}</b><small>数据库地址</small></div>`,
+      `<div class="summary-card"><span>DATABASE</span><b>${escapeHtml(storage.database || $('dbName').value || '—')}</b><small>${escapeHtml(storage.user || $('dbUser').value ? `用户 ${storage.user || $('dbUser').value}` : '等待填写账号')}</small></div>`,
+      `<div class="summary-card"><span>PREFIX / SECRET</span><b>${escapeHtml(storage.prefix || $('dbPrefix').value || '—')}</b><small>口令仅密文落盘</small></div>`,
+    ].join('');
+    $('dbCounts').innerHTML = [
+      ['房间', counts.rooms], ['管理员', counts.admins], ['选手', counts.players],
+      ['赛事权限', counts.permissions], ['贴片预设', counts.presets], ['赛程', counts.schedules], ['运营日志', counts.opsLogs],
+    ].map(([label, value]) => `<span class="chip">${escapeHtml(label)} <b>${Number(value || 0)}</b></span>`).join('');
+    const checks = (status.checks || []).filter((item) => ['database', 'tables'].includes(item.key));
+    $('dbChecks').innerHTML = checks.map((item) => `
+      <div class="check-row ${item.ok ? 'ok' : 'bad'}">
+        <span class="mark">${item.ok ? '✓' : '!'}</span>
+        <div><b>${escapeHtml(item.label)}</b><small>${escapeHtml(item.detail)}</small></div>
+        <em>${escapeHtml(item.value)}</em>
+      </div>`).join('');
+    $('dbTestState').textContent = state.dbReady
+      ? `连接已就绪 · ${Number(storage.tableCount || 0)} 张业务表`
+      : '尚未测试当前连接';
+    $('dbNext').disabled = !state.dbReady;
+  }
+
+  function readDbForm() {
+    return {
+      host: $('dbHost').value.trim(),
+      port: $('dbPort').value.trim(),
+      database: $('dbName').value.trim(),
+      user: $('dbUser').value.trim(),
+      password: $('dbPassword').value,
+      prefix: $('dbPrefix').value.trim(),
+    };
+  }
+
+  function markDbDirty() {
+    state.dbDirty = true;
+    state.dbReady = false;
+    $('dbNext').disabled = true;
+    $('dbTestState').textContent = '连接参数已修改，请重新测试';
+    resetError(['dbError']);
+  }
+
+  async function testDatabase() {
+    resetError(['dbError']);
+    const config = readDbForm();
+    if (!config.host || !config.port || !config.database || !config.user || !config.password) {
+      showError('dbError', '请完整填写数据库地址、端口、库名、账号和密码');
+      return;
+    }
+    if (state.dbBusy) return;
+    state.dbBusy = true;
+    $('dbTestBtn').disabled = true;
+    $('dbTestBtn').textContent = '正在测试并建表…';
+    try {
+      const result = await request('/api/install/database', {
+        method: 'POST',
+        body: JSON.stringify(config),
+      });
+      state.dbDirty = false;
+      state.dbReady = true;
+      $('dbPassword').value = '';
+      await loadStatus({ preserve: true });
+      ui.toast(result.databaseCreated ? '数据库已创建，业务表已初始化' : '连接成功，业务表已就绪');
+    } catch (error) {
+      state.dbReady = false;
+      $('dbTestState').textContent = '连接失败，请检查参数';
+      showError('dbError', error.message);
+    } finally {
+      state.dbBusy = false;
+      $('dbTestBtn').disabled = false;
+      $('dbTestBtn').textContent = '测试连接并创建数据表';
+    }
+  }
+
+  function renderAdmin() {
+    const status = state.status || {};
+    const hasAdmin = Boolean(status.admin?.hasAdmin);
+    $('adminExisting').style.display = hasAdmin ? 'flex' : 'none';
+    $('adminForm').style.display = hasAdmin ? 'none' : 'grid';
+    $('adminNext').textContent = hasAdmin ? '沿用现有管理员，下一步 →' : '下一步：安装锁 →';
+    if (hasAdmin) {
+      const label = status.admin?.label || '超级管理员';
+      $('adminExisting').innerHTML = `<div class="avatar">✓</div><div><b>${escapeHtml(label)}</b><small>已检测到可用管理员账号 · 安装过程不会覆盖现有密码</small></div>`;
+    }
+  }
+
+  function renderStep() {
+    const meta = steps[state.step] || steps[0];
+    $('stepEyebrow').textContent = meta.eyebrow;
+    $('stepTitle').textContent = meta.title;
+    $('stepSub').textContent = meta.sub;
+    $('headStep').textContent = num(state.step + 1);
+    document.querySelectorAll('.wizard-panel').forEach((panel) => {
+      panel.classList.toggle('on', Number(panel.dataset.panel) === state.step);
+    });
+    $('modeBanner').classList.toggle('show', Boolean(state.status?.unlocked));
+    renderRail();
+  }
+
+  function goStep(step) {
+    if (step > 0 && !state.agreed) return;
+    state.step = Math.max(0, Math.min(4, Number(step) || 0));
+    if (state.status) {
+      renderChecks();
+      renderDatabase();
+      renderAdmin();
+    }
+    renderStep();
+  }
+
+  function resetError(ids) {
+    ids.forEach((id) => {
+      const el = $(id);
+      if (el) { el.textContent = ''; el.classList.remove('show'); }
+    });
+  }
+
+  function showError(id, message) {
+    const el = $(id);
+    if (!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+  }
+
+  function renderStatus() {
+    const status = state.status;
+    if (!status) return;
+    if (!state.dbDirty) {
+      const healthy = Boolean(status.storage?.driver === 'mysql' && status.storage?.ok && Number(status.storage?.tableCount || 0) > 0);
+      if (!healthy) state.dbReady = false;
+    }
+    renderRail();
+    if (status.sealed && !status.unlocked) {
+      renderLocked(status);
+      return;
+    }
+    $('loading').style.display = 'none';
+    $('lockedView').style.display = 'none';
+    $('successView').style.display = 'none';
+    $('wizard').style.display = '';
+    setTopStatus(status.unlocked ? '维护模式' : '待安装', status.unlocked ? 'lock' : '');
+    renderChecks();
+    renderDatabase();
+    renderAdmin();
+    renderStep();
+    if (status.unlocked) {
+      const minutes = Math.max(1, Math.ceil((Number(status.unlockExpiresAt || 0) - Date.now()) / 60000));
+      $('modeBanner').innerHTML = `维护模式已解锁：<b>剩余约 ${minutes} 分钟</b>。可重新运行安装向导；安装完成后安装锁会重新密封。`;
+      $('modeBanner').classList.add('show');
+    }
+  }
+
+  function renderLocked(status) {
+    $('loading').style.display = 'none';
+    $('wizard').style.display = 'none';
+    $('successView').style.display = 'none';
+    $('lockedView').style.display = '';
+    setTopStatus('已安装 · 已上锁', 'lock');
+    state.step = steps.length;
+    renderRail();
+    const lock = status.lock || {};
+    const meta = [
+      ['INSTALLATION ID', lock.installationId || '—'],
+      ['INSTALLED AT', lock.installedAt ? new Date(lock.installedAt).toLocaleString('zh-CN', { hour12: false }) : '—'],
+      ['PRODUCT VERSION', lock.productVersion ? `v${lock.productVersion}` : '—'],
+      ['STORAGE', lock.storage?.label || status.storage?.label || '—'],
+      ['ADMIN', lock.admin?.label || status.admin?.label || '超级管理员'],
+    ];
+    $('lockedMeta').innerHTML = meta.map(([label, value]) => `<div><span>${escapeHtml(label)}</span><b>${escapeHtml(value)}</b></div>`).join('');
+    if (lock.corrupted) {
+      $('lockedReason').textContent = '安装锁文件读取异常。系统按安全策略保持锁定，请恢复 data/install.lock 备份或联系开发者。';
+      $('corruptedNote').style.display = 'block';
+      $('corruptedNote').textContent = lock.error || '安装锁文件损坏。';
+      $('unlockBox').style.display = 'none';
+    } else {
+      $('lockedReason').textContent = '当前实例已经完成安装。安装页只读展示状态；如需修复，请使用安装锁口令临时解锁。';
+      $('corruptedNote').style.display = 'none';
+      $('unlockBox').style.display = '';
+    }
+  }
+
+  async function loadStatus({ preserve = false } = {}) {
+    $('loading').style.display = '';
+    try {
+      const data = await request('/api/install/status');
+      state.status = data;
+      if (!preserve) state.step = 0;
+      renderStatus();
+    } catch (error) {
+      $('loading').innerHTML = `<div><div class="spinner"></div><div>${escapeHtml(error.message)}</div><div class="hint" style="margin-top:8px">请检查服务是否已启动</div></div>`;
+      setTopStatus('读取失败', 'lock');
+    }
+  }
+
+  function readAdminForm() {
+    return {
+      username: $('adminUser').value.trim(),
+      nickname: $('adminNick').value.trim(),
+      password: $('adminPass').value,
+      password2: $('adminPass2').value,
+    };
+  }
+
+  function passwordScore(value) {
+    let score = 0;
+    if (String(value).length >= 8) score += 1;
+    if (String(value).length >= 12) score += 1;
+    if (/[A-Za-z]/.test(value) && /\d/.test(value)) score += 1;
+    if (/[^A-Za-z0-9]/.test(value)) score += 1;
+    return score;
+  }
+
+  function updatePasswordMeter() {
+    const value = $('adminPass').value;
+    const score = passwordScore(value);
+    const labels = ['等待输入', '偏弱', '可用', '较强', '很强'];
+    $('passMeter').style.width = `${score * 25}%`;
+    $('passMeter').style.background = score >= 3 ? '#58D68D' : '#F0B45A';
+    $('passHint').textContent = labels[score] || '等待输入';
+  }
+
+  function validateAdmin() {
+    resetError(['adminError']);
+    const existing = Boolean(state.status?.admin?.hasAdmin);
+    if (existing) return true;
+    const form = readAdminForm();
+    if (!/^[A-Za-z0-9_.-]{3,48}$/.test(form.username)) {
+      showError('adminError', '管理员账号需为 3-48 位字母、数字、下划线、点或短横线');
+      return false;
+    }
+    if (form.password.length < 8 || !/[A-Za-z]/.test(form.password) || !/\d/.test(form.password)) {
+      showError('adminError', '管理员密码至少 8 位，且必须同时包含字母与数字');
+      return false;
+    }
+    if (form.password !== form.password2) {
+      showError('adminError', '两次输入的密码不一致');
+      return false;
+    }
+    return true;
+  }
+
+  async function completeInstall() {
+    if (state.busy) return;
+    if (!validateAdmin()) return;
+    const accept = $('acceptLicense').checked;
+    if (!accept) {
+      state.step = 0;
+      renderStep();
+      return;
+    }
+    state.busy = true;
+    $('installBtn').disabled = true;
+    $('installBtn').textContent = '安装中…';
+    resetError(['installError']);
+    const form = readAdminForm();
+    try {
+      const result = await request('/api/install/complete', {
+        method: 'POST',
+        body: JSON.stringify({
+          accepted: true,
+          username: form.username,
+          nickname: form.nickname,
+          password: form.password,
+        }),
+      });
+      state.result = result;
+      state.status = { ...(state.status || {}), sealed: true, installed: true, unlocked: false, lock: result.lock };
+      sessionStorage.removeItem('sw:installUnlock');
+      state.token = '';
+      renderSuccess(result);
+    } catch (error) {
+      const checks = error.data?.checks;
+      if (checks) {
+        state.status = { ...(state.status || {}), checks };
+        renderChecks();
+      }
+      showError('installError', error.message);
+    } finally {
+      state.busy = false;
+      $('installBtn').disabled = false;
+      $('installBtn').textContent = '安装并上锁';
+    }
+  }
+
+  function renderSuccess(result) {
+    $('loading').style.display = 'none';
+    $('lockedView').style.display = 'none';
+    $('wizard').style.display = 'none';
+    $('successView').style.display = '';
+    setTopStatus('安装完成', 'ok');
+    state.step = steps.length;
+    renderRail();
+    $('installKeyOutput').textContent = result.installationKey || '—';
+    $('keyTime').textContent = new Date().toLocaleTimeString('zh-CN', { hour12: false });
+    const lock = result.lock || {};
+    $('resultMeta').innerHTML = [
+      ['安装实例', result.installationId || lock.installationId || '—'],
+      ['存储', lock.storage?.label || state.status?.storage?.label || '—'],
+      ['管理员', result.admin?.nickname || result.admin?.username || lock.admin?.label || '已创建'],
+      ['版本', `v${lock.productVersion || '0.2.0'}`],
+    ].map(([label, value]) => `<span class="chip">${escapeHtml(label)} <b>${escapeHtml(value)}</b></span>`).join('');
+    $('copyKeyBtn').dataset.key = result.installationKey || '';
+    $('copyCredentialBtn').dataset.text = [
+      '星光狼人杀 · Edge 现场版 安装凭证',
+      `安装实例：${result.installationId || lock.installationId || '-'}`,
+      `安装时间：${result.installedAt || lock.installedAt || '-'}`,
+      `管理员：${result.admin?.username || lock.admin?.label || '-'}`,
+      `安装锁口令：${result.installationKey || '-'}`,
+    ].join('\n');
+  }
+
+  async function copyText(text) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ui.toast('已复制');
+    } catch {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      area.select();
+      document.execCommand('copy');
+      area.remove();
+      ui.toast('已复制');
+    }
+  }
+
+  async function unlockInstall() {
+    const key = $('unlockKey').value.trim();
+    if (!key) {
+      $('unlockMsg').className = 'unlock-msg bad';
+      $('unlockMsg').textContent = '请输入安装锁口令';
+      return;
+    }
+    $('unlockBtn').disabled = true;
+    $('unlockMsg').className = 'unlock-msg';
+    $('unlockMsg').textContent = '正在校验…';
+    try {
+      const result = await request('/api/install/unlock', {
+        method: 'POST',
+        body: JSON.stringify({ installKey: key }),
+      });
+      state.token = result.unlockToken || '';
+      sessionStorage.setItem('sw:installUnlock', state.token);
+      $('unlockMsg').className = 'unlock-msg good';
+      $('unlockMsg').textContent = result.message || '维护模式已解锁';
+      state.step = 0;
+      state.agreed = false;
+      $('acceptLicense').checked = false;
+      $('startBtn').disabled = true;
+      await loadStatus();
+    } catch (error) {
+      $('unlockMsg').className = 'unlock-msg bad';
+      $('unlockMsg').textContent = error.message;
+    } finally {
+      $('unlockBtn').disabled = false;
+    }
+  }
+
+  function bind() {
+    document.querySelectorAll('.step-item').forEach((el) => {
+      el.addEventListener('click', () => {
+        const step = Number(el.dataset.step || 0);
+        if (step > 0 && !state.agreed) {
+          ui.toast('请先勾选安装协议');
+          return;
+        }
+        goStep(step);
+      });
+    });
+    $('acceptLicense').addEventListener('change', (event) => {
+      state.agreed = event.target.checked;
+      $('startBtn').disabled = !state.agreed;
+    });
+    $('startBtn').addEventListener('click', () => {
+      if (!state.agreed) return ui.toast('请先勾选安装协议');
+      goStep(1);
+    });
+    $('recheckBtn').addEventListener('click', async () => {
+      await loadStatus({ preserve: true });
+      ui.toast('检测已刷新');
+    });
+    $('envNext').addEventListener('click', () => goStep(2));
+    $('dbNext').addEventListener('click', () => {
+      if (!state.dbReady) return ui.toast('请先测试数据库连接');
+      goStep(3);
+    });
+    $('dbTestBtn').addEventListener('click', testDatabase);
+    ['dbHost', 'dbPort', 'dbName', 'dbUser', 'dbPassword', 'dbPrefix'].forEach((id) => {
+      $(id).addEventListener('input', markDbDirty);
+    });
+    $('adminNext').addEventListener('click', () => {
+      if (!validateAdmin()) return;
+      goStep(4);
+    });
+    $('installBtn').addEventListener('click', completeInstall);
+    $('unlockBtn').addEventListener('click', unlockInstall);
+    $('unlockKey').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') unlockInstall();
+    });
+    $('adminPass').addEventListener('input', updatePasswordMeter);
+    $('adminPass2').addEventListener('keydown', (event) => {
+      if (event.key === 'Enter') {
+        if (validateAdmin()) goStep(4);
+      }
+    });
+    $('copyKeyBtn').addEventListener('click', () => copyText($('copyKeyBtn').dataset.key || ''));
+    $('copyCredentialBtn').addEventListener('click', () => copyText($('copyCredentialBtn').dataset.text || ''));
+    document.querySelectorAll('[data-back]').forEach((button) => {
+      button.addEventListener('click', () => goStep(Number(button.dataset.back || 0)));
+    });
+  }
+
+  async function init() {
+    bind();
+    await applyTheme();
+    await loadStatus();
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>玩家入座</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+<style>
+  .player-page .wrap { max-width: 1120px; min-height: 100svh; padding: 0 20px; }
+  .player-page .splash.authlogin { width: 100%; min-height: 100svh; }
+  @media (max-width: 899px) {
+    .player-page .wrap { padding: 0; }
+  }
+  @media (min-width: 820px) and (max-width: 899px) {
+    .player-page .wrap { padding: 0 20px; }
+  }
+  .player-authcard { padding: 24px 24px 20px; }
+  .player-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .player-kicker {
+    display: flex; align-items: center; gap: 8px;
+    color: var(--accent); font-size: 10px; font-weight: 600; letter-spacing: 3px;
+  }
+  .player-kicker i {
+    width: 5px; height: 5px; border-radius: 50%; background: var(--accent);
+    box-shadow: 0 0 8px rgba(240, 180, 90, 0.85);
+  }
+  .player-back { color: var(--muted); font-size: 11px; text-decoration: none; }
+  .player-back:hover { color: var(--accent); }
+  .player-authcard h2 { margin-top: 8px; font-size: 22px; letter-spacing: 4px; }
+  .player-lead { max-width: 330px; margin: 8px auto 0; line-height: 1.7; text-align: center; }
+
+  /* 4 位房间码：四个独立输入格，输入后自动跳到下一格 */
+  .player-authcard .lfield { margin: 18px 0 8px; }
+  .code-hint { margin: 0 0 8px; color: var(--muted); font-size: 11px; line-height: 1.6; text-align: center; }
+  .code-cells { display: flex; justify-content: center; gap: 10px; }
+  .code-cell {
+    width: 100%; max-width: 74px; height: 62px; padding: 0;
+    border: 1px solid rgba(167, 139, 250, 0.42); border-radius: 10px;
+    background: rgba(24, 15, 52, 0.55); color: var(--text, #EFEBFF);
+    font-family: var(--font); font-size: 24px; font-weight: 600; text-align: center;
+    outline: none; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  .code-cell:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 2px rgba(240, 180, 90, 0.16), 0 0 18px rgba(124, 92, 224, 0.28);
+  }
+  .player-authcard .linput { font-size: 13px; padding: 11px 12px; }
+  .player-authcard .lbtn { margin-top: 18px; padding: 13px; font-size: 14px; }
+  .player-note { margin: 12px 0 0; color: var(--muted); font-size: 11px; line-height: 1.7; text-align: center; }
+  .player-note a { color: var(--accent); text-decoration: none; }
+  .player-note a:hover { text-decoration: underline; }
+  @media (max-width: 420px) {
+    .player-authcard { padding: 20px 18px 16px; }
+    .player-authcard h2 { font-size: 20px; letter-spacing: 3px; }
+    .code-cell { height: 54px; font-size: 20px; }
+  }
+</style>
+</head>
+<body data-title="玩家入座" class="player-page">
+<div class="wrap">
+  <section class="splash authlogin">
+    <div class="auth-brand">
+      <img class="splash-mark" data-brand-mark src="/assets/brand/mark-512.png" alt="品牌标识" />
+      <h1 class="splash-title" data-brand>星光狼人杀</h1>
+      <div class="splash-sub" data-subtitle>线下活动系统</div>
+    </div>
+
+    <div class="card authcard player-authcard">
+      <div class="player-head">
+        <div class="player-kicker"><i></i>JOIN ROOM</div>
+        <a class="player-back" href="/">返回首页</a>
+      </div>
+      <h2>欢迎加入</h2>
+      <p class="player-lead">请输入房间号和你的昵称</p>
+
+      <div class="lfield">房间码</div>
+      <p class="code-hint">输入 4 位数字房间号</p>
+      <div class="code-cells" id="codeCells">
+        <input class="code-cell" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="房间码第 1 位" autofocus />
+        <input class="code-cell" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="房间码第 2 位" />
+        <input class="code-cell" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="房间码第 3 位" />
+        <input class="code-cell" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="房间码第 4 位" />
+      </div>
+
+      <div class="lfield">你的昵称</div>
+      <input class="linput" id="nickname" maxlength="16" placeholder="输入昵称（可不填，自动分配）" autocomplete="off" />
+
+      <button class="lbtn" id="joinRoom" type="button">进入房间</button>
+    </div>
+
+    <div class="splash-foot">
+      <div class="slogan">一夜星光 · 一局人心</div>
+      <div class="copyright">© 2026 辽宁神音科技有限公司 · MIT License</div>
+    </div>
+  </section>
+</div>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+
+  const cells = Array.from(document.querySelectorAll('.code-cell'));
+  const nicknameInput = document.getElementById('nickname');
+
+  function codeValue() { return cells.map((c) => c.value.trim()).join(''); }
+
+  cells.forEach((cell, i) => {
+    cell.addEventListener('input', () => {
+      cell.value = cell.value.replace(/[^0-9]/g, '').slice(0, 1);
+      if (cell.value && i < cells.length - 1) cells[i + 1].focus();
+      if (codeValue().length === 4) nicknameInput.focus();
+    });
+    cell.addEventListener('keydown', (e) => {
+      if (e.key === 'Backspace' && !cell.value && i > 0) {
+        e.preventDefault();
+        cells[i - 1].value = '';
+        cells[i - 1].focus();
+      } else if (e.key === 'ArrowLeft' && i > 0) {
+        e.preventDefault(); cells[i - 1].focus();
+      } else if (e.key === 'ArrowRight' && i < cells.length - 1) {
+        e.preventDefault(); cells[i + 1].focus();
+      } else if (e.key === 'Enter') {
+        enterRoom();
+      }
+    });
+    cell.addEventListener('paste', (e) => {
+      const txt = (e.clipboardData?.getData('text') || '').replace(/[^0-9]/g, '').slice(0, 4);
+      if (!txt) return;
+      e.preventDefault();
+      cells.forEach((c, k) => { c.value = txt[k] || ''; });
+      cells[Math.min(txt.length, 3)].focus();
+      if (txt.length === 4) nicknameInput.focus();
+    });
+  });
+
+  const codeFromUrl = (param('code') || '').replace(/[^0-9]/g, '').slice(0, 4);
+  if (codeFromUrl) {
+    cells.forEach((c, k) => { c.value = codeFromUrl[k] || ''; });
+    (codeFromUrl.length === 4 ? nicknameInput : cells[codeFromUrl.length]).focus();
+  }
+
+  async function enterRoom() {
+    const code = codeValue();
+    if (code.length !== 4) { ui.toast('请输入 4 位房间号'); return; }
+    const nickname = nicknameInput.value.trim();
+    const btn = document.getElementById('joinRoom');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/werewolf/rooms/join', {
+        method: 'POST',
+        body: JSON.stringify({ code, nickname }),
+      });
+      vault.set(r.roomId, 'player', r.playerToken);
+      recent.add({ roomId: r.roomId, code, hostToken: '' });
+      location.href = `/player/room/${r.roomId}?playerToken=${r.playerToken}`;
+    } catch (e) {
+      ui.toast(e.message);
+      btn.disabled = false;
+    }
+  }
+
+  document.getElementById('joinRoom').onclick = enterRoom;
+  nicknameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') enterRoom(); });
+</script>
+</body>
+</html>

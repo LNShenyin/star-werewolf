@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#120A33" />
+<title>星光狼人杀</title>
+<link rel="icon" href="/assets/brand/favicon.png" />
+<link rel="stylesheet" href="/assets/app.css?v=20261212a" />
+</head>
+<body data-title="线下活动系统">
+<div class="wrap home-wrap">
+<section class="splash splash-home">
+  <div class="splash-inner">
+    <div class="stage">
+      <div class="splash-brand brand-column stage-brand">
+        <div class="brand-lockup">
+          <img class="splash-mark" data-brand-mark src="/assets/brand/mark-512.png" alt="品牌标识" />
+          <h1 class="splash-title" data-brand>星光狼人杀</h1>
+          <div class="splash-sub" data-subtitle>线下活动系统</div>
+        </div>
+        <div class="splash-meta">
+          <div class="splash-tag"><span class="chip" data-event-tag></span></div>
+          <div class="splash-extra" id="splashExtra" data-custom-fields style="display:none"></div>
+        </div>
+      </div>
+      <div class="stage-content stage-content-actions">
+        <div class="splash-actions">
+          <a class="entry primary" href="/host/create">
+            <b>我是主持人</b><span>开房 · 控场 · 复盘</span>
+          </a>
+          <a class="entry" href="/player/login">
+            <b>我是玩家</b><span>凭房号或邀请入座</span>
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="splash-foot">
+    <div class="slogan" data-site-slogan>一夜星光 · 一局人心</div>
+    <div class="copyright" data-copyright>© 2026 辽宁神音科技有限公司 · MIT License</div>
+  </div>
+</section>
+</div>
+
+<div class="resume-hint" id="resumeHint" style="display:none">
+  <span class="resume-dot"></span>
+  <span class="resume-text">你有未结束的房间，是否继续主持?</span>
+  <a class="resume-go" id="resumeGo" href="#">去主持</a>
+</div>
+
+<style>
+  .home-wrap { max-width: 1120px; margin: 0 auto; min-height: 100svh; padding: 0 20px; }
+  .splash-brand.brand-column {
+    position: relative;
+    width: clamp(320px, 35.4vw, 440px); max-width: 100%;
+    display: flex; flex-direction: column; align-items: center;
+    flex: none; margin: 0 auto;
+  }
+  .brand-column .brand-lockup { width: 100%; max-width: 100%; margin: 0; }
+  .splash-meta { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; }
+  .splash-meta .splash-tag, .splash-meta .splash-extra { margin: 0; justify-content: center; }
+  @media (max-width: 819px) {
+    .splash-meta:has(.splash-extra[style*="flex"]), .splash-meta:has(.chip:not(:empty)) {
+      margin-top: calc(var(--brand-size) * 0.07);
+    }
+  }
+  @media (min-width: 820px) {
+    .splash-brand.brand-column { align-items: flex-start; margin: 0; }
+    /* 红框内附加信息：绝对定位在组件下方，不参与品牌组件高度计算 */
+    .splash-meta {
+      position: absolute; top: calc(100% + 12px); left: 0; right: 0;
+      align-items: flex-start; margin: 0;
+      transform: translateX(calc(var(--brand-size) * 0.06));
+    }
+    .splash-meta .splash-extra { justify-content: flex-start; }
+  }
+  @media (max-width: 899px) {
+    .home-wrap { padding: 0; }
+    .splash-home {
+      justify-content: flex-start;
+      padding: clamp(18px, 5vh, 56px) 16px clamp(14px, 3vh, 28px);
+    }
+  }
+
+  /* PC：与员工登录页共用同一套双栏栅格和品牌尺寸 */
+  @media (min-width: 900px) {
+    .splash-home { padding: 48px 56px 0; justify-content: center; }
+    .splash-home .stage-content-actions { align-self: center; }
+    .splash-home .splash-inner {
+      max-width: none; margin: 0; display: flex; flex-direction: row;
+      align-items: flex-start; justify-content: space-between;
+      gap: 0; text-align: left;
+    }
+    .splash-home .splash-actions {
+      flex: none; width: 100%; max-width: 400px; margin-top: 0; gap: 12px;
+      align-self: flex-start;
+    }
+    .splash-home .entry { min-height: 84px; padding: 18px 20px; border-radius: 14px; }
+    .splash-home .entry b { font-size: 18px; letter-spacing: 2px; }
+    .splash-home .entry span { font-size: 11px; }
+    .splash-home .splash-foot { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; }
+  }
+
+  @media (min-width: 820px) and (max-width: 899px) {
+    .home-wrap { padding: 0 20px; }
+    .splash-home { padding: 32px 32px 0; justify-content: center; }
+    .splash-home .stage-content-actions { align-self: center; }
+    .splash-home .splash-inner {
+      max-width: none; margin: 0; display: flex; flex-direction: row;
+      align-items: flex-start; justify-content: space-between;
+      gap: 0; text-align: left;
+    }
+    .splash-home .splash-actions { width: 360px; max-width: 360px; margin-top: 0; gap: 12px; align-self: flex-end; }
+    .splash-home .entry { min-height: 84px; padding: 18px 20px; border-radius: 14px; }
+    .splash-home .entry b { font-size: 18px; letter-spacing: 2px; }
+    .splash-home .entry span { font-size: 11px; }
+    .splash-home .splash-foot { position: absolute; left: 0; right: 0; bottom: 18px; margin: 0; }
+  }
+
+  @media (min-width: 900px) and (max-height: 720px) {
+    .splash-home { padding-top: 28px; padding-bottom: 44px; }
+    .splash-home .entry { min-height: 76px; padding: 16px 20px; }
+  }
+
+  .resume-hint {
+    position: fixed; top: 84px; left: 50%; transform: translateX(-50%);
+    z-index: 30; width: min(90vw, 520px);
+    display: flex; align-items: center; gap: 12px;
+    padding: 14px 16px; border-radius: 16px;
+    border: 1px solid rgba(240, 180, 90, 0.38);
+    background: linear-gradient(100deg, rgba(30, 18, 66, 0.97), rgba(42, 27, 94, 0.9));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.35);
+    animation: resumeIn 0.28s ease both;
+  }
+  .resume-dot {
+    width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%;
+    background: var(--accent); box-shadow: 0 0 10px rgba(240, 180, 90, 0.8);
+  }
+  .resume-text { flex: 1; color: var(--text); font-size: 14px; line-height: 1.55; }
+  .resume-go {
+    flex: 0 0 auto; padding: 10px 18px; border-radius: 999px;
+    background: linear-gradient(180deg, #F6C877, #F0B45A); color: #2A1B5E;
+    font-size: 13px; font-weight: 600; text-decoration: none;
+  }
+  @keyframes resumeIn {
+    from { opacity: 0; transform: translate(-50%, -8px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+  }
+  @media (min-width: 900px) {
+    .resume-hint { top: 28px; width: min(560px, 46vw); }
+  }
+  @media (max-width: 560px) {
+    .resume-hint { top: 76px; width: calc(100vw - 28px); padding: 12px 14px; }
+    .resume-text { font-size: 13px; }
+    .resume-go { padding: 9px 15px; }
+  }
+</style>
+
+<script src="/assets/app.js?v=20261212a"></script>
+<script>
+  applyTheme();
+  testMode.ready();
+
+  async function showResumeHint() {
+    const list = recent.list();
+    if (!list.length) return;
+    let unfinished = null;
+    let unfinishedPhase = '';
+    for (const item of list) {
+      try {
+        const r = await api(`/api/werewolf/rooms/${item.roomId}/state`, { headers: { 'x-host-token': item.hostToken } });
+        if (r.view?.phase && r.view.phase !== 'ended') {
+          unfinished = item;
+          unfinishedPhase = r.view.phase;
+          break;
+        }
+      } catch {
+        recent.remove(item.roomId);
+        vault.del(item.roomId, 'host');
+      }
+    }
+    if (!unfinished) return;
+    const hint = document.getElementById('resumeHint');
+    const next = unfinishedPhase === 'waiting' ? `/host/room/${unfinished.roomId}` : `/host/game/${unfinished.roomId}`;
+    document.getElementById('resumeGo').href = `${next}?hostToken=${unfinished.hostToken}`;
+    hint.style.display = 'flex';
+    setTimeout(() => { hint.style.display = 'none'; }, 15000);
+  }
+
+  showResumeHint();
+</script>
+</body>
+</html>
+
+
+
+
+
+
